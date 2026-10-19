@@ -1,0 +1,413 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchAllBloodBanks } from "../api/bloodBankApi.js";
+import Header from "../components/Header";
+import Footer from "../components/Footer";
+
+const EmergencyBooking = () => {
+	const {
+		data: bloodBanks,
+		isLoading,
+		isError,
+	} = useQuery({
+		queryKey: ["allBloodBanks"],
+		queryFn: fetchAllBloodBanks,
+	});
+
+	const [patientName, setPatientName] = useState("");
+	const [hospitalName, setHospitalName] = useState("");
+	const [bloodBankId, setBloodBankId] = useState("");
+	const [bloodGroupRequired, setBloodGroupRequired] = useState("");
+	const [unitsNeeded, setUnitsNeeded] = useState(1);
+	const [doctorPrescriptionUrl, setDoctorPrescriptionUrl] = useState("");
+	const [contactNumber, setContactNumber] = useState("");
+	const [contactEmail, setContactEmail] = useState("");
+	const [searchBox, setSearchBox] = useState("");
+
+	// 1. Calculate max unit limit safely
+	const maxUnit = (bBankId, bGroup) => {
+		const selectedBloodBank = bloodBanks?.find((bank) => bank._id === bBankId);
+		return selectedBloodBank && selectedBloodBank.inventory && bGroup ?
+				selectedBloodBank.inventory[bGroup]
+			:	0;
+	};
+
+	const maxAvailableUnit = maxUnit(bloodBankId, bloodGroupRequired);
+	const inputMaxLimit = bloodGroupRequired ? maxAvailableUnit : 99;
+
+	// 2. Real-time client-side search filtering (no onSubmit needed!)
+	const displayedBloodBanks = bloodBanks?.filter((bank) =>
+		bank.name.toLowerCase().includes(searchBox.toLowerCase()),
+	);
+
+	const handleSubmit = (e) => {
+		try {
+			e.preventDefault();
+			console.log({
+				patientName,
+				hospitalName,
+				bloodBankId,
+				bloodGroupRequired,
+				unitsNeeded,
+				doctorPrescriptionUrl,
+				contactNumber,
+				contactEmail,
+			});
+
+			// Reset form
+			setPatientName("");
+			setHospitalName("");
+			setBloodBankId("");
+			setBloodGroupRequired("");
+			setUnitsNeeded(1);
+			setDoctorPrescriptionUrl("");
+			setContactNumber("");
+			setContactEmail("");
+		} catch (err) {
+			console.error(err);
+		}
+	};
+
+	return (
+		<div className="min-h-screen bg-white flex flex-col font-sans selection:bg-red-600 selection:text-white">
+			<Header />
+			<div className="flex xl:flex-row flex-col gap-x-4 gap-y-4 ml-4 mr-4 mt-4 mb-4">
+				{/* Form Section */}
+				<div className="grow w-full max-w-xl content-center mx-auto mt-10 sm:mb-10">
+					<h1 className="mb-2 text-2xl font-bold tracking-tight text-heading text-center">
+						Reserve an Emergency Booking For Your Loved Ones
+					</h1>
+					<h5 className="mb-2 font-semibold tracking-tight text-center text-red-600">
+						* Marked Fields are Mandatory. You can check the availability of
+						inventories of Blood Banks from the list.
+					</h5>
+
+					<form
+						onSubmit={handleSubmit}
+						className="bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4">
+						{/* Patient Name */}
+						<div className="mb-4">
+							<label
+								className="block text-gray-700 text-sm font-bold mb-2"
+								htmlFor="patientName">
+								Patient Name <span className="text-red-700">*</span>
+							</label>
+							<input
+								className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+								id="patientName"
+								type="text"
+								placeholder="Enter Patient Name"
+								disabled={isLoading}
+								onChange={(e) => setPatientName(e.target.value)}
+								value={patientName}
+								required
+							/>
+						</div>
+
+						{/* Hospital Name */}
+						<div className="mb-4">
+							<label
+								className="block text-gray-700 text-sm font-bold mb-2"
+								htmlFor="hospitalName">
+								Hospital Name <span className="text-red-700">*</span>
+							</label>
+							<input
+								className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+								id="hospitalName"
+								type="text"
+								placeholder="Enter Hospital Name"
+								disabled={isLoading}
+								onChange={(e) => setHospitalName(e.target.value)}
+								value={hospitalName}
+								required
+							/>
+						</div>
+
+						{/* Blood Bank Dropdown */}
+						<div className="mb-4">
+							<label
+								className="block text-gray-700 text-sm font-bold mb-2"
+								htmlFor="bloodBankId">
+								Choose Blood Bank <span className="text-red-700">*</span>
+							</label>
+							<select
+								className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline bg-white"
+								id="bloodBankId"
+								disabled={isLoading}
+								onChange={(e) => setBloodBankId(e.target.value)}
+								value={bloodBankId}
+								required>
+								<option value="">-- Choose a Blood Bank --</option>
+								{bloodBanks?.map((bloodBank) => (
+									<option
+										key={bloodBank._id}
+										value={bloodBank._id}>
+										{bloodBank.name}
+									</option>
+								))}
+							</select>
+						</div>
+
+						{/* Blood Group Required */}
+						<div className="mb-4">
+							<label className="block text-gray-700 text-sm font-bold mb-2">
+								Blood Group Required <span className="text-red-700">*</span>
+							</label>
+							<div className="flex flex-wrap gap-x-4 gap-y-2">
+								{["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map(
+									(group) => (
+										<div
+											key={group}
+											className="flex items-center gap-1">
+											<input
+												type="radio"
+												className="radio radio-inset"
+												id={group}
+												name="bloodGroupRequired"
+												value={group}
+												disabled={isLoading}
+												checked={bloodGroupRequired === group}
+												onChange={(e) => setBloodGroupRequired(e.target.value)}
+											/>
+											<label
+												className="label-text text-base cursor-pointer"
+												htmlFor={group}>
+												{group}
+											</label>
+										</div>
+									),
+								)}
+							</div>
+						</div>
+
+						{/* Units Needed */}
+						<div className="mb-4">
+							<label
+								className="block text-gray-700 text-sm font-bold mb-2"
+								htmlFor="unitsNeeded">
+								Input Required Unit <span className="text-red-700">*</span>
+							</label>
+							<input
+								type="number"
+								id="unitsNeeded"
+								className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+								placeholder="Enter Required Unit"
+								min={1}
+								max={inputMaxLimit}
+								value={unitsNeeded}
+								disabled={!bloodGroupRequired || maxAvailableUnit === 0}
+								onChange={(e) => setUnitsNeeded(Number(e.target.value))}
+								required
+							/>
+							{bloodGroupRequired && maxAvailableUnit === 0 && (
+								<p className="text-red-500 text-xs italic mt-1">
+									⚠️ This blood group is currently out of stock at this blood
+									bank.
+								</p>
+							)}
+						</div>
+
+						{/* Prescription URL */}
+						<div className="mb-4">
+							<label
+								className="block text-gray-700 text-sm font-bold mb-2"
+								htmlFor="doctorPrescriptionUrl">
+								Doctor's Prescription URL{" "}
+								<span className="text-red-700">*</span>
+							</label>
+							<input
+								className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+								id="doctorPrescriptionUrl"
+								type="text"
+								placeholder="Enter Doctor's Prescription Url"
+								disabled={isLoading}
+								value={doctorPrescriptionUrl}
+								onChange={(e) => setDoctorPrescriptionUrl(e.target.value)}
+								required
+							/>
+						</div>
+
+						{/* Contact Number */}
+						<div className="mb-4">
+							<label
+								className="block text-gray-700 text-sm font-bold mb-2"
+								htmlFor="contactNumber">
+								Contact Number <span className="text-red-700">*</span>
+							</label>
+							<input
+								className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+								id="contactNumber"
+								type="text"
+								disabled={isLoading}
+								placeholder="Enter Contact Number"
+								value={contactNumber}
+								onChange={(e) => setContactNumber(e.target.value)}
+								required
+							/>
+						</div>
+
+						{/* Contact Email */}
+						<div className="mb-4">
+							<label
+								className="block text-gray-700 text-sm font-bold mb-2"
+								htmlFor="contactEmail">
+								Email <span className="text-red-700">*</span>
+							</label>
+							<input
+								className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+								id="contactEmail"
+								type="email"
+								disabled={isLoading}
+								placeholder="Enter Contact Email"
+								value={contactEmail}
+								onChange={(e) => setContactEmail(e.target.value)}
+								required
+							/>
+						</div>
+
+						{/* Submit Buttons */}
+						<div className="flex items-center justify-between">
+							<button
+								className="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-xl focus:outline-none focus:shadow-outline w-full cursor-pointer"
+								type="submit">
+								Book
+							</button>
+							<button
+								className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl focus:outline-none focus:shadow-outline w-full ml-2 cursor-pointer"
+								type="button">
+								Save Process
+							</button>
+						</div>
+					</form>
+				</div>
+
+				{/* Blood Bank List Table Section */}
+				<div className="grow w-full max-w-5xl mx-auto mt-10 mb-10 px-3 sm:px-6">
+					<h1 className="mb-5 text-2xl font-bold text-center text-gray-900">
+						List of Blood Banks
+					</h1>
+
+					{/* Search Field */}
+					<div className="max-w-md mx-auto mb-4">
+						<div className="relative">
+							<div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+								<svg
+									className="w-5 h-5 text-gray-500"
+									fill="none"
+									viewBox="0 0 24 24">
+									<path
+										stroke="currentColor"
+										strokeLinecap="round"
+										strokeWidth="2"
+										d="m21 21-3.5-3.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"
+									/>
+								</svg>
+							</div>
+							<input
+								type="search"
+								id="search"
+								className="block w-full rounded-lg border border-gray-300 bg-white py-3 pl-10 pr-4 text-sm text-gray-900 shadow-sm placeholder:text-gray-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-red-200"
+								placeholder="Search for Blood Bank by Name..."
+								onChange={(e) => setSearchBox(e.target.value)}
+								value={searchBox}
+							/>
+						</div>
+					</div>
+
+					<div className="w-full overflow-x-auto rounded-lg border border-slate-200 shadow-sm bg-white">
+						<table className="w-full text-left text-xs sm:text-sm border-collapse">
+							<thead className="bg-slate-50 text-slate-900 border-b border-slate-200">
+								<tr>
+									<th className="px-3 py-3 font-semibold text-center">
+										Name & Location
+									</th>
+									<th className="hidden sm:table-cell px-3 py-3 font-semibold text-center">
+										City / State
+									</th>
+									<th className="hidden md:table-cell px-3 py-3 font-semibold text-center">
+										Contact
+									</th>
+									<th className="px-3 py-3 font-semibold text-center">
+										Inventory Stock
+									</th>
+								</tr>
+							</thead>
+
+							<tbody className="divide-y divide-slate-200 text-gray-700">
+								{isLoading ?
+									<tr>
+										<td
+											colSpan="4"
+											className="text-center py-6 text-gray-500">
+											Loading blood banks...
+										</td>
+									</tr>
+								: displayedBloodBanks && displayedBloodBanks.length > 0 ?
+									displayedBloodBanks.map((bloodBank) => (
+										<tr
+											key={bloodBank._id}
+											className="hover:bg-slate-50 align-top">
+											<td className="px-3 py-4">
+												<div className="font-semibold text-gray-900">
+													{bloodBank.name}
+												</div>
+												<div className="text-xs text-slate-500 mt-0.5">
+													{bloodBank.address}
+												</div>
+												<div className="text-xs text-slate-400 mt-1 sm:hidden">
+													📞 {bloodBank.contactNumber} | {bloodBank.city}
+												</div>
+											</td>
+
+											<td className="hidden sm:table-cell px-3 py-4">
+												<div>{bloodBank.city}</div>
+												<div className="text-xs text-slate-500">
+													{bloodBank.state}
+												</div>
+											</td>
+
+											<td className="hidden md:table-cell px-3 py-4 font-mono text-xs">
+												{bloodBank.contactNumber}
+											</td>
+
+											<td className="px-3 py-4">
+												<div className="grid grid-cols-4 gap-1 min-w-36 max-w-xs">
+													{Object.entries(bloodBank.inventory).map(
+														([bloodGroup, units]) => (
+															<div
+																key={bloodGroup}
+																className={`text-[10px] p-1 rounded text-center font-medium ${
+																	units > 0 ?
+																		"bg-red-50 text-red-700 border border-red-200"
+																	:	"bg-gray-100 text-gray-400"
+																}`}>
+																<div>{bloodGroup}</div>
+																<div className="font-bold">
+																	{units} {units > 1 ? "units" : "unit"}
+																</div>
+															</div>
+														),
+													)}
+												</div>
+											</td>
+										</tr>
+									))
+								:	<tr>
+										<td
+											colSpan="4"
+											className="text-center py-6 text-gray-500">
+											No Blood Bank Found.
+										</td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+			<Footer />
+		</div>
+	);
+};
+
+export default EmergencyBooking;
