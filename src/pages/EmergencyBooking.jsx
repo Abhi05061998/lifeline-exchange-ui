@@ -1,29 +1,20 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { fetchAllBloodBanks } from "../api/bloodBankApi.js";
+import { bookBloodReservation } from "../api/bloodReservationApi.js";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 
 const EmergencyBooking = () => {
-	const {
-		data: bloodBanks,
-		isLoading,
-		isError,
-	} = useQuery({
+	const { data: bloodBanks, refetch } = useQuery({
 		queryKey: ["allBloodBanks"],
 		queryFn: fetchAllBloodBanks,
 	});
 
-	const [patientName, setPatientName] = useState("");
-	const [hospitalName, setHospitalName] = useState("");
-	const [bloodBankId, setBloodBankId] = useState("");
-	const [bloodGroupRequired, setBloodGroupRequired] = useState("");
-	const [unitsNeeded, setUnitsNeeded] = useState(1);
-	const [doctorPrescriptionUrl, setDoctorPrescriptionUrl] = useState("");
-	const [contactNumber, setContactNumber] = useState("");
-	const [contactEmail, setContactEmail] = useState("");
-	const [searchBox, setSearchBox] = useState("");
-
+	const { mutateAsync, isPending, isError, error } = useMutation({
+		mutationFn: bookBloodReservation,
+		onSuccess: () => refetch(),
+	});
 	// 1. Calculate max unit limit safely
 	const maxUnit = (bBankId, bGroup) => {
 		const selectedBloodBank = bloodBanks?.find((bank) => bank._id === bBankId);
@@ -32,39 +23,110 @@ const EmergencyBooking = () => {
 			:	0;
 	};
 
-	const maxAvailableUnit = maxUnit(bloodBankId, bloodGroupRequired);
-	const inputMaxLimit = bloodGroupRequired ? maxAvailableUnit : 99;
+	const [patientName, setPatientName] = useState(() => {
+		return localStorage.getItem("savedData") ?
+				JSON.parse(localStorage.getItem("savedData")).patientName
+			:	"";
+	});
+	const [hospitalName, setHospitalName] = useState(() => {
+		return localStorage.getItem("savedData") ?
+				JSON.parse(localStorage.getItem("savedData")).hospitalName
+			:	"";
+	});
+	const [bloodBankId, setBloodBankId] = useState(() => {
+		return localStorage.getItem("savedData") ?
+				JSON.parse(localStorage.getItem("savedData")).bloodBankId
+			:	"";
+	});
 
+	const [bloodGroupRequired, setBloodGroupRequired] = useState(() => {
+		return localStorage.getItem("savedData") ?
+				JSON.parse(localStorage.getItem("savedData")).bloodGroupRequired
+			:	"";
+	});
+	const maxAvailableUnit = maxUnit(bloodBankId, bloodGroupRequired);
+	const [unitsNeeded, setUnitsNeeded] = useState(() => {
+		const savedData = localStorage.getItem("savedData");
+		const units = savedData ? Number(JSON.parse(savedData).unitsNeeded) : 1;
+		return units;
+	});
+	useEffect(() => {
+		if (maxAvailableUnit > 0 && unitsNeeded > maxAvailableUnit) {
+			setUnitsNeeded(maxAvailableUnit);
+		}
+	}, [maxAvailableUnit]);
+	const [doctorPrescriptionUrl, setDoctorPrescriptionUrl] = useState(() => {
+		return localStorage.getItem("savedData") ?
+				JSON.parse(localStorage.getItem("savedData")).doctorPrescriptionUrl
+			:	"";
+	});
+	const [contactNumber, setContactNumber] = useState(() => {
+		return localStorage.getItem("savedData") ?
+				JSON.parse(localStorage.getItem("savedData")).contactNumber
+			:	"";
+	});
+	const [contactEmail, setContactEmail] = useState(() => {
+		return localStorage.getItem("savedData") ?
+				JSON.parse(localStorage.getItem("savedData")).contactEmail
+			:	"";
+	});
+	const [searchBox, setSearchBox] = useState("");
+	const [clientError, setClientError] = useState("");
 	// 2. Real-time client-side search filtering (no onSubmit needed!)
 	const displayedBloodBanks = bloodBanks?.filter((bank) =>
 		bank.name.toLowerCase().includes(searchBox.toLowerCase()),
 	);
-
-	const handleSubmit = (e) => {
+	const handleSaveProcess = () => {
+		const formData = {
+			patientName,
+			hospitalName,
+			bloodBankId,
+			bloodGroupRequired,
+			unitsNeeded,
+			doctorPrescriptionUrl,
+			contactNumber,
+			contactEmail,
+		};
+		const formDataToString = JSON.stringify(formData);
+		localStorage.setItem("savedData", formDataToString);
+	};
+	const handleSubmit = async (e) => {
 		try {
 			e.preventDefault();
-			console.log({
-				patientName,
-				hospitalName,
-				bloodBankId,
-				bloodGroupRequired,
-				unitsNeeded,
-				doctorPrescriptionUrl,
-				contactNumber,
-				contactEmail,
-			});
-
-			// Reset form
-			setPatientName("");
-			setHospitalName("");
-			setBloodBankId("");
-			setBloodGroupRequired("");
-			setUnitsNeeded(1);
-			setDoctorPrescriptionUrl("");
-			setContactNumber("");
-			setContactEmail("");
+			if (
+				patientName &&
+				hospitalName &&
+				bloodBankId &&
+				bloodGroupRequired &&
+				unitsNeeded &&
+				doctorPrescriptionUrl &&
+				contactNumber.length == 10
+			) {
+				const formData = {
+					patientName,
+					hospitalName,
+					bloodBankId,
+					bloodGroupRequired,
+					unitsNeeded,
+					doctorPrescriptionUrl,
+					contactNumber,
+					contactEmail,
+				};
+				await mutateAsync(formData);
+				// Reset form
+				setPatientName("");
+				setHospitalName("");
+				setBloodBankId("");
+				setBloodGroupRequired("");
+				setUnitsNeeded(1);
+				setDoctorPrescriptionUrl("");
+				setContactNumber("");
+				setContactEmail("");
+			} else {
+				setClientError("Please provide correct details");
+			}
 		} catch (err) {
-			console.error(err);
+			setClientError(err);
 		}
 	};
 
@@ -77,10 +139,19 @@ const EmergencyBooking = () => {
 					<h1 className="mb-2 text-2xl font-bold tracking-tight text-heading text-center">
 						Reserve an Emergency Booking For Your Loved Ones
 					</h1>
-					<h5 className="mb-2 font-semibold tracking-tight text-center text-red-600">
+					<h6 className="mb-2 font-semibold tracking-tight text-center text-red-600">
 						* Marked Fields are Mandatory. You can check the availability of
 						inventories of Blood Banks from the list.
-					</h5>
+					</h6>
+					{isError && (
+						<div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+							⚠️{" "}
+							{clientError ||
+								error?.response?.data?.message ||
+								error?.message ||
+								"Something went wrong. Please try again."}
+						</div>
+					)}
 
 					<form
 						onSubmit={handleSubmit}
@@ -97,7 +168,7 @@ const EmergencyBooking = () => {
 								id="patientName"
 								type="text"
 								placeholder="Enter Patient Name"
-								disabled={isLoading}
+								disabled={isPending}
 								onChange={(e) => setPatientName(e.target.value)}
 								value={patientName}
 								required
@@ -116,7 +187,7 @@ const EmergencyBooking = () => {
 								id="hospitalName"
 								type="text"
 								placeholder="Enter Hospital Name"
-								disabled={isLoading}
+								disabled={isPending}
 								onChange={(e) => setHospitalName(e.target.value)}
 								value={hospitalName}
 								required
@@ -133,7 +204,7 @@ const EmergencyBooking = () => {
 							<select
 								className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline bg-white"
 								id="bloodBankId"
-								disabled={isLoading}
+								disabled={isPending}
 								onChange={(e) => setBloodBankId(e.target.value)}
 								value={bloodBankId}
 								required>
@@ -165,7 +236,7 @@ const EmergencyBooking = () => {
 												id={group}
 												name="bloodGroupRequired"
 												value={group}
-												disabled={isLoading}
+												disabled={isPending}
 												checked={bloodGroupRequired === group}
 												onChange={(e) => setBloodGroupRequired(e.target.value)}
 											/>
@@ -193,7 +264,7 @@ const EmergencyBooking = () => {
 								className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
 								placeholder="Enter Required Unit"
 								min={1}
-								max={inputMaxLimit}
+								max={maxAvailableUnit}
 								value={unitsNeeded}
 								disabled={!bloodGroupRequired || maxAvailableUnit === 0}
 								onChange={(e) => setUnitsNeeded(Number(e.target.value))}
@@ -220,7 +291,7 @@ const EmergencyBooking = () => {
 								id="doctorPrescriptionUrl"
 								type="text"
 								placeholder="Enter Doctor's Prescription Url"
-								disabled={isLoading}
+								disabled={isPending}
 								value={doctorPrescriptionUrl}
 								onChange={(e) => setDoctorPrescriptionUrl(e.target.value)}
 								required
@@ -237,11 +308,17 @@ const EmergencyBooking = () => {
 							<input
 								className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
 								id="contactNumber"
-								type="text"
-								disabled={isLoading}
+								type="tel"
+								maxLength={10}
+								minLength={10}
+								disabled={isPending}
 								placeholder="Enter Contact Number"
 								value={contactNumber}
-								onChange={(e) => setContactNumber(e.target.value)}
+								onChange={(e) => {
+									// \D matches any non-digit character, replacing it with an empty string
+									const onlyDigits = e.target.value.replace(/\D/g, "");
+									setContactNumber(onlyDigits);
+								}}
 								required
 							/>
 						</div>
@@ -257,7 +334,7 @@ const EmergencyBooking = () => {
 								className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
 								id="contactEmail"
 								type="email"
-								disabled={isLoading}
+								disabled={isPending}
 								placeholder="Enter Contact Email"
 								value={contactEmail}
 								onChange={(e) => setContactEmail(e.target.value)}
@@ -274,7 +351,8 @@ const EmergencyBooking = () => {
 							</button>
 							<button
 								className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl focus:outline-none focus:shadow-outline w-full ml-2 cursor-pointer"
-								type="button">
+								type="button"
+								onClick={handleSaveProcess}>
 								Save Process
 							</button>
 						</div>
@@ -334,7 +412,7 @@ const EmergencyBooking = () => {
 							</thead>
 
 							<tbody className="divide-y divide-slate-200 text-gray-700">
-								{isLoading ?
+								{isPending ?
 									<tr>
 										<td
 											colSpan="4"
