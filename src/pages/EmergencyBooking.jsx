@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
+import { SyncLoader, ScaleLoader } from "react-spinners";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { ToastContainer, toast, Bounce } from "react-toastify";
 import { fetchAllBloodBanks } from "../api/bloodBankApi.js";
 import { bookBloodReservation } from "../api/bloodReservationApi.js";
 import Header from "../components/Header";
@@ -13,7 +15,20 @@ const EmergencyBooking = () => {
 
 	const { mutateAsync, isPending, isError, error } = useMutation({
 		mutationFn: bookBloodReservation,
-		onSuccess: () => refetch(),
+		onSuccess: () => {
+			refetch();
+			toast.success("Blood Reservation is Successful", {
+				position: "top-right",
+				autoClose: 5000,
+				hideProgressBar: false,
+				closeOnClick: true,
+				pauseOnHover: true,
+				draggable: true,
+				progress: undefined,
+				theme: "light",
+				transition: Bounce,
+			});
+		},
 	});
 	// 1. Calculate max unit limit safely
 	const maxUnit = (bBankId, bGroup) => {
@@ -72,23 +87,50 @@ const EmergencyBooking = () => {
 	});
 	const [searchBox, setSearchBox] = useState("");
 	const [clientError, setClientError] = useState("");
+	const [saveProcess, setSaveProcess] = useState(false);
 	// 2. Real-time client-side search filtering (no onSubmit needed!)
 	const displayedBloodBanks = bloodBanks?.filter((bank) =>
 		bank.name.toLowerCase().includes(searchBox.toLowerCase()),
 	);
 	const handleSaveProcess = () => {
-		const formData = {
-			patientName,
-			hospitalName,
-			bloodBankId,
-			bloodGroupRequired,
-			unitsNeeded,
-			doctorPrescriptionUrl,
-			contactNumber,
-			contactEmail,
-		};
-		const formDataToString = JSON.stringify(formData);
-		localStorage.setItem("savedData", formDataToString);
+		try {
+			setSaveProcess(true);
+			const formData = {
+				patientName,
+				hospitalName,
+				bloodBankId,
+				bloodGroupRequired,
+				unitsNeeded,
+				doctorPrescriptionUrl,
+				contactNumber,
+				contactEmail,
+			};
+			const formDataToString = JSON.stringify(formData);
+			localStorage.setItem("savedData", formDataToString);
+			toast.success("Process Saved Successfully", {
+				position: "top-right",
+				autoClose: 5000,
+				hideProgressBar: false,
+				closeOnClick: true,
+				pauseOnHover: true,
+				draggable: true,
+				progress: undefined,
+				theme: "light",
+				transition: Bounce,
+			});
+			setSaveProcess(false);
+		} catch (err) {
+			toast.error(err.message, {
+				position: "top-right",
+				autoClose: 5000,
+				hideProgressBar: false,
+				closeOnClick: true,
+				pauseOnHover: true,
+				draggable: true,
+				theme: "light",
+				transition: Bounce,
+			});
+		}
 	};
 	const handleSubmit = async (e) => {
 		try {
@@ -100,7 +142,7 @@ const EmergencyBooking = () => {
 				bloodGroupRequired &&
 				unitsNeeded &&
 				doctorPrescriptionUrl &&
-				contactNumber.length == 10
+				contactNumber.length === 10
 			) {
 				const formData = {
 					patientName,
@@ -112,7 +154,8 @@ const EmergencyBooking = () => {
 					contactNumber,
 					contactEmail,
 				};
-				await mutateAsync(formData);
+				const status = await mutateAsync(formData);
+				console.log(status);
 				// Reset form
 				setPatientName("");
 				setHospitalName("");
@@ -122,17 +165,47 @@ const EmergencyBooking = () => {
 				setDoctorPrescriptionUrl("");
 				setContactNumber("");
 				setContactEmail("");
+				localStorage.removeItem("savedData");
 			} else {
 				setClientError("Please provide correct details");
 			}
 		} catch (err) {
 			setClientError(err);
+			toast.error(err.message, {
+				position: "top-right",
+				autoClose: 5000,
+				hideProgressBar: false,
+				closeOnClick: true,
+				pauseOnHover: true,
+				draggable: true,
+				theme: "light",
+				transition: Bounce,
+			});
 		}
 	};
-
+	const getLocation = (mapLink) => {
+		if (!mapLink) {
+			toast.warn("Map link not available for this blood bank.");
+			return;
+		}
+		window.open(mapLink, "_blank", "noopener,noreferrer");
+	};
 	return (
 		<div className="min-h-screen bg-white flex flex-col font-sans selection:bg-red-600 selection:text-white">
 			<Header />
+			<ToastContainer
+				position="top-right"
+				autoClose={5000}
+				hideProgressBar={false}
+				newestOnTop={false}
+				closeOnClick
+				rtl={false}
+				pauseOnFocusLoss
+				draggable
+				pauseOnHover
+				theme="light"
+				transition={Bounce}
+			/>
 			<div className="flex xl:flex-row flex-col gap-x-4 gap-y-4 ml-4 mr-4 mt-4 mb-4">
 				{/* Form Section */}
 				<div className="grow w-full max-w-xl content-center mx-auto mt-10 sm:mb-10">
@@ -346,14 +419,20 @@ const EmergencyBooking = () => {
 						<div className="flex items-center justify-between">
 							<button
 								className="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-xl focus:outline-none focus:shadow-outline w-full cursor-pointer"
-								type="submit">
-								Book
+								type="submit"
+								disabled={isPending}>
+								{isPending ?
+									<SyncLoader color="white" />
+								:	"Book"}
 							</button>
 							<button
 								className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl focus:outline-none focus:shadow-outline w-full ml-2 cursor-pointer"
 								type="button"
-								onClick={handleSaveProcess}>
-								Save Process
+								onClick={handleSaveProcess}
+								disabled={isPending}>
+								{saveProcess ?
+									<ScaleLoader color="white" />
+								:	"Save Process"}
 							</button>
 						</div>
 					</form>
@@ -390,11 +469,14 @@ const EmergencyBooking = () => {
 								value={searchBox}
 							/>
 						</div>
+						<h6 className="mb-2 mt-2 font-semibold tracking-tight text-center text-red-600">
+							Scroll for more blood banks.
+						</h6>
 					</div>
 
-					<div className="w-full overflow-x-auto rounded-lg border border-slate-200 shadow-sm bg-white">
+					<div className="scrollbar-gutter-stable w-full h-200 overflow-y-scroll scrollbar overflow-x-auto rounded-lg border border-slate-200 shadow-sm bg-white">
 						<table className="w-full text-left text-xs sm:text-sm border-collapse">
-							<thead className="bg-slate-50 text-slate-900 border-b border-slate-200">
+							<thead className="bg-slate-50 sticky top-0 text-slate-900 border-b border-slate-200">
 								<tr>
 									<th className="px-3 py-3 font-semibold text-center">
 										Name & Location
@@ -407,6 +489,9 @@ const EmergencyBooking = () => {
 									</th>
 									<th className="px-3 py-3 font-semibold text-center">
 										Inventory Stock
+									</th>
+									<th className="px-3 py-3 font-semibold text-center">
+										Location
 									</th>
 								</tr>
 							</thead>
@@ -467,6 +552,14 @@ const EmergencyBooking = () => {
 														),
 													)}
 												</div>
+											</td>
+											<td className=" px-3 py-4 font-mono text-xs">
+												<button
+													type="button"
+													onClick={() => getLocation(bloodBank.mapLocation)}
+													className="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-4 rounded-xl focus:outline-none focus:shadow-outline w-full cursor-pointer">
+													🖈 View on Map
+												</button>
 											</td>
 										</tr>
 									))
