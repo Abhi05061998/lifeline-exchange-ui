@@ -474,7 +474,8 @@ const EmergencyBooking = () => {
 						</h6>
 					</div>
 
-					<div className="scrollbar-gutter-stable w-full h-200 overflow-y-scroll scrollbar overflow-x-auto rounded-lg border border-slate-200 shadow-sm bg-white">
+					<div
+						className={`scrollbar-gutter-stable w-full h-200 ${searchBox && "h-auto"} overflow-y-scroll scrollbar overflow-x-auto rounded-lg border border-slate-200 shadow-sm bg-white`}>
 						<table className="w-full text-left text-xs sm:text-sm border-collapse">
 							<thead className="bg-slate-50 sticky top-0 text-slate-900 border-b border-slate-200">
 								<tr>
