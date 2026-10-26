@@ -3,6 +3,7 @@ import Home from "./pages/Home";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
 import EmergencyBooking from "./pages/EmergencyBooking";
+import Receipt from "./pages/Receipt";
 function App() {
 	return (
 		<Router>
@@ -22,6 +23,10 @@ function App() {
 				<Route
 					path="*"
 					element={<NotFound />}
+				/>
+				<Route
+					path="/receipt"
+					element={<Receipt />}
 				/>
 			</Routes>
 		</Router>

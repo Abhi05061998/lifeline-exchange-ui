@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { SyncLoader, ScaleLoader } from "react-spinners";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { ToastContainer, toast, Bounce } from "react-toastify";
 import { fetchAllBloodBanks } from "../api/bloodBankApi.js";
 import { bookBloodReservation } from "../api/bloodReservationApi.js";
@@ -88,6 +89,7 @@ const EmergencyBooking = () => {
 	const [searchBox, setSearchBox] = useState("");
 	const [clientError, setClientError] = useState("");
 	const [saveProcess, setSaveProcess] = useState(false);
+	const navigate = useNavigate();
 	// 2. Real-time client-side search filtering (no onSubmit needed!)
 	const displayedBloodBanks = bloodBanks?.filter((bank) =>
 		bank.name.toLowerCase().includes(searchBox.toLowerCase()),
@@ -154,8 +156,8 @@ const EmergencyBooking = () => {
 					contactNumber,
 					contactEmail,
 				};
-				const status = await mutateAsync(formData);
-				console.log(status);
+				const response = await mutateAsync(formData);
+				const savedReservation = response.data?.reservation || response;
 				// Reset form
 				setPatientName("");
 				setHospitalName("");
@@ -166,11 +168,16 @@ const EmergencyBooking = () => {
 				setContactNumber("");
 				setContactEmail("");
 				localStorage.removeItem("savedData");
+				navigate("/receipt", {
+					state: { reservation: savedReservation }, // Passing the reservation data directly
+				});
 			} else {
 				setClientError("Please provide correct details");
 			}
 		} catch (err) {
-			setClientError(err);
+			const errorMessage =
+				err?.response?.data?.message || err.message || "Something went wrong";
+			setClientError(errorMessage);
 			toast.error(err.message, {
 				position: "top-right",
 				autoClose: 5000,

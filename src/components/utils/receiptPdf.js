@@ -1,71 +1,99 @@
-import jsPDF from "jspdf";
+import { jsPDF } from "jspdf";
 
-export const generateReservationPDF = (reservation) => {
-	const doc = new jsPDF();
-	const img = new Image();
-	img.src = "/logo.png"; // Path to your colored logo in the public folder
-
-	img.onload = () => {
-		// 1. Add Logo
-		doc.addImage(img, "PNG", 20, 15, 25, 25);
-
-		// 2. Header
-		doc.setFont("helvetica", "bold");
-		doc.setFontSize(18);
-		doc.text("LIFELINE EXCHANGE", 50, 25);
-
-		doc.setFontSize(11);
-		doc.setFont("helvetica", "normal");
-		doc.text("Official Reservation Receipt", 50, 32);
-
-		doc.line(20, 45, 190, 45); // Divider line
-
-		// 3. Patient Details
-		doc.setFont("helvetica", "bold");
-		doc.text("Patient & Hospital Information", 20, 55);
-
-		doc.setFont("helvetica", "normal");
-		doc.text(`Patient Name: ${reservation.patientName}`, 20, 65);
-		doc.text(`Hospital Name: ${reservation.hospitalName}`, 20, 73);
-		doc.text(`Contact Number: ${reservation.contactNumber}`, 20, 81);
-		doc.text(`Contact Email: ${reservation.contactEmail}`, 20, 89);
-
-		// 4. Reservation Details
-		doc.setFont("helvetica", "bold");
-		doc.text("Reservation Details", 20, 105);
-
-		doc.setFont("helvetica", "normal");
-		doc.text(
-			`Blood Group Required: ${reservation.bloodGroupRequired}`,
-			20,
-			115,
-		);
-		doc.text(`Units Needed: ${reservation.unitsNeeded}`, 20, 123);
-		doc.text(`Status: ${reservation.status}`, 20, 131);
-
-		const formattedDeadline = new Date(
-			reservation.reservationDeadline,
-		).toLocaleString("en-IN", {
-			timeZone: "Asia/Kolkata",
-			dateStyle: "medium",
-			timeStyle: "short",
+export const generateReceiptPDF = (reservation) => {
+	try {
+		const doc = new jsPDF({
+			orientation: "portrait",
+			unit: "mm",
+			format: "a4",
 		});
-		doc.text(`Deadline: ${formattedDeadline} IST`, 20, 139);
 
-		// 5. Footer Notice
+		// 1. Draw custom logo badge (Red rounded square with white cross)
+		doc.setFillColor(220, 38, 38); // Tailwind red-600
+		doc.roundedRect(15, 12, 12, 12, 3, 3, "F");
+
+		doc.setTextColor(255, 255, 255);
+		doc.setFont("helvetica", "bold");
+		doc.setFontSize(14);
+		doc.text("+", 19.5, 20);
+
+		// 2. Document Header Text
+		doc.setFont("helvetica", "bold");
+		doc.setFontSize(20);
+		doc.setTextColor(220, 38, 38);
+		doc.text("Lifeline Exchange", 32, 21);
+
+		doc.setFontSize(10);
+		doc.setFont("helvetica", "normal");
+		doc.setTextColor(100, 100, 100);
+		doc.text("Official Blood Reservation Receipt", 32, 27);
+
+		// 3. Divider Line
+		doc.setDrawColor(200, 200, 200);
+		doc.line(15, 35, 195, 35);
+
+		// 4. Reservation Summary Title
+		let startY = 45;
+		doc.setFontSize(12);
+		doc.setFont("helvetica", "bold");
+		doc.setTextColor(30, 41, 59);
+		doc.text("Reservation Summary", 15, startY);
+
+		// 5. Details Rows with dynamic Y incrementing (prevents overlapping)
+		startY += 10;
+
+		const details = [
+			["Patient Name:", reservation?.patientName],
+			["Hospital Name:", reservation?.hospitalName],
+			["Blood Group Required:", reservation?.bloodGroupRequired],
+			["Units Needed:", `${reservation?.unitsNeeded || 1} Unit(s)`],
+			["Reservation Status:", reservation?.status],
+			[
+				"Deadline (IST):",
+				reservation?.reservationDeadline ?
+					new Date(reservation.reservationDeadline).toLocaleString("en-IN", {
+						timeZone: "Asia/Kolkata",
+						dateStyle: "medium",
+						timeStyle: "short",
+					})
+				:	"N/A",
+			],
+		];
+
+		doc.setFontSize(10);
+		details.forEach(([label, value]) => {
+			doc.setFont("helvetica", "bold");
+			doc.setTextColor(100, 116, 139);
+			doc.text(label, 15, startY);
+
+			doc.setFont("helvetica", "normal");
+			doc.setTextColor(30, 41, 59);
+			doc.text(String(value || "N/A"), 75, startY);
+
+			startY += 10; // Clean vertical spacing step for each row
+		});
+
+		// 6. Footer Note & Bottom Divider
+		startY += 5;
+		doc.setDrawColor(226, 232, 240);
+		doc.line(15, startY, 195, startY);
+
+		startY += 10;
 		doc.setFontSize(9);
-		doc.setTextColor(100);
+		doc.setTextColor(148, 163, 184);
 		doc.text(
-			"This is a system-generated receipt for Lifeline Exchange.",
-			20,
-			175,
+			"This is a computer-generated official receipt from Lifeline Exchange.",
+			15,
+			startY,
 		);
 
-		// Save PDF
-		doc.save(`Reservation_${reservation.patientName}.pdf`);
-	};
+		// 7. Safe filename generation and save
+		const rawName = reservation?.patientName || "Patient";
+		const safePatientName =
+			typeof rawName === "string" ? rawName.replace(/\s+/g, "_") : "Patient";
 
-	img.onerror = () => {
-		console.error("Failed to load logo for PDF generation.");
-	};
+		doc.save(`Receipt_${safePatientName}.pdf`);
+	} catch (error) {
+		console.error("Error generating PDF:", error);
+	}
 };
