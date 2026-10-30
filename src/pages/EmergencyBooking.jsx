@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { ToastContainer, toast, Bounce } from "react-toastify";
 import { fetchAllBloodBanks } from "../api/bloodBankApi.js";
 import { bookBloodReservation } from "../api/bloodReservationApi.js";
+import { prescriptionUpload } from "../api/prescriptionUploadApi.js";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 
@@ -14,7 +15,13 @@ const EmergencyBooking = () => {
 		queryFn: fetchAllBloodBanks,
 	});
 
-	const { mutateAsync, isPending, isError, error } = useMutation({
+	// 1. Existing Reservation Mutation
+	const {
+		mutateAsync: bloodPreservation,
+		isPending,
+		isError,
+		error,
+	} = useMutation({
 		mutationFn: bookBloodReservation,
 		onSuccess: () => {
 			refetch();
@@ -31,6 +38,33 @@ const EmergencyBooking = () => {
 			});
 		},
 	});
+
+	// 2. New Prescription Upload Mutation (Separated to prevent naming collision)
+	const { mutate: uploadPrescription, isPending: uploadingPrescription } =
+		useMutation({
+			mutationFn: prescriptionUpload,
+			onSuccess: (response) => {
+				// Adjust based on your API response structure (e.g. response.data.url or response.url)
+				const url = response.data?.url || response.url;
+				setDoctorPrescriptionUrl(url);
+				toast.success("Prescription uploaded successfully!", {
+					position: "top-right",
+					autoClose: 3000,
+					theme: "light",
+					transition: Bounce,
+				});
+			},
+			onError: (err) => {
+				console.error("Prescription upload error:", err);
+				toast.error("Failed to upload prescription to cloud.", {
+					position: "top-right",
+					autoClose: 4000,
+					theme: "light",
+					transition: Bounce,
+				});
+			},
+		});
+
 	// 1. Calculate max unit limit safely
 	const maxUnit = (bBankId, bGroup) => {
 		const selectedBloodBank = bloodBanks?.find((bank) => bank._id === bBankId);
@@ -89,11 +123,26 @@ const EmergencyBooking = () => {
 	const [searchBox, setSearchBox] = useState("");
 	const [clientError, setClientError] = useState("");
 	const [saveProcess, setSaveProcess] = useState(false);
+	const [prescriptionFile, setPrescriptionFile] = useState(null);
 	const navigate = useNavigate();
-	// 2. Real-time client-side search filtering (no onSubmit needed!)
+
+	// 2. Real-time client-side search filtering
 	const displayedBloodBanks = bloodBanks?.filter((bank) =>
 		bank.name.toLowerCase().includes(searchBox.toLowerCase()),
 	);
+
+	const handlePrescriptionChange = (e) => {
+		const file = e.target.files[0];
+		if (!file) return;
+
+		setPrescriptionFile(file);
+		const formData = new FormData();
+		formData.append("prescription", file);
+
+		// Trigger the dedicated prescription upload mutation
+		uploadPrescription(formData);
+	};
+
 	const handleSaveProcess = () => {
 		try {
 			setSaveProcess(true);
@@ -134,6 +183,7 @@ const EmergencyBooking = () => {
 			});
 		}
 	};
+
 	const handleSubmit = async (e) => {
 		try {
 			e.preventDefault();
@@ -156,7 +206,7 @@ const EmergencyBooking = () => {
 					contactNumber,
 					contactEmail,
 				};
-				const response = await mutateAsync(formData);
+				const response = await bloodPreservation(formData);
 				const savedReservation = response.data?.reservation || response;
 				// Reset form
 				setPatientName("");
@@ -169,7 +219,7 @@ const EmergencyBooking = () => {
 				setContactEmail("");
 				localStorage.removeItem("savedData");
 				navigate("/receipt", {
-					state: { reservation: savedReservation }, // Passing the reservation data directly
+					state: { reservation: savedReservation },
 				});
 			} else {
 				setClientError("Please provide correct details");
@@ -178,7 +228,7 @@ const EmergencyBooking = () => {
 			const errorMessage =
 				err?.response?.data?.message || err.message || "Something went wrong";
 			setClientError(errorMessage);
-			toast.error(err.message, {
+			toast.error(errorMessage, {
 				position: "top-right",
 				autoClose: 5000,
 				hideProgressBar: false,
@@ -190,6 +240,7 @@ const EmergencyBooking = () => {
 			});
 		}
 	};
+
 	const getLocation = (mapLink) => {
 		if (!mapLink) {
 			toast.warn("Map link not available for this blood bank.");
@@ -197,6 +248,7 @@ const EmergencyBooking = () => {
 		}
 		window.open(mapLink, "_blank", "noopener,noreferrer");
 	};
+
 	return (
 		<div className="min-h-screen bg-white flex flex-col font-sans selection:bg-red-600 selection:text-white">
 			<Header />
@@ -358,24 +410,29 @@ const EmergencyBooking = () => {
 							)}
 						</div>
 
-						{/* Prescription URL */}
+						{/* Prescription Upload */}
 						<div className="mb-4">
-							<label
-								className="block text-gray-700 text-sm font-bold mb-2"
-								htmlFor="doctorPrescriptionUrl">
-								Doctor's Prescription URL{" "}
-								<span className="text-red-700">*</span>
+							<label className="block text-gray-700 text-sm font-bold mb-2">
+								Doctor's Prescription / Medical Document{" "}
+								<span className="text-red-500">*</span>
 							</label>
 							<input
-								className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-								id="doctorPrescriptionUrl"
-								type="text"
-								placeholder="Enter Doctor's Prescription Url"
-								disabled={isPending}
-								value={doctorPrescriptionUrl}
-								onChange={(e) => setDoctorPrescriptionUrl(e.target.value)}
-								required
+								type="file"
+								accept="image/*,.pdf"
+								onChange={handlePrescriptionChange}
+								disabled={uploadingPrescription}
+								className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100 cursor-pointer"
 							/>
+							{uploadingPrescription && (
+								<p className="text-xs text-amber-600 mt-1">
+									Uploading prescription to secure storage...
+								</p>
+							)}
+							{doctorPrescriptionUrl && !uploadingPrescription && (
+								<p className="text-xs text-green-600 font-medium mt-1">
+									✓ Prescription uploaded successfully!
+								</p>
+							)}
 						</div>
 
 						{/* Contact Number */}
@@ -395,7 +452,6 @@ const EmergencyBooking = () => {
 								placeholder="Enter Contact Number"
 								value={contactNumber}
 								onChange={(e) => {
-									// \D matches any non-digit character, replacing it with an empty string
 									const onlyDigits = e.target.value.replace(/\D/g, "");
 									setContactNumber(onlyDigits);
 								}}
@@ -425,20 +481,26 @@ const EmergencyBooking = () => {
 						{/* Submit Buttons */}
 						<div className="flex items-center justify-between">
 							<button
-								className="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-xl focus:outline-none focus:shadow-outline w-full cursor-pointer"
+								className="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-xl focus:outline-none focus:shadow-outline w-full cursor-pointer flex justify-center items-center"
 								type="submit"
-								disabled={isPending}>
+								disabled={isPending || uploadingPrescription}>
 								{isPending ?
-									<SyncLoader color="white" />
+									<SyncLoader
+										color="white"
+										size={8}
+									/>
 								:	"Book"}
 							</button>
 							<button
-								className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl focus:outline-none focus:shadow-outline w-full ml-2 cursor-pointer"
+								className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl focus:outline-none focus:shadow-outline w-full ml-2 cursor-pointer flex justify-center items-center"
 								type="button"
 								onClick={handleSaveProcess}
 								disabled={isPending}>
 								{saveProcess ?
-									<ScaleLoader color="white" />
+									<ScaleLoader
+										color="white"
+										height={15}
+									/>
 								:	"Save Process"}
 							</button>
 						</div>
@@ -505,10 +567,10 @@ const EmergencyBooking = () => {
 							</thead>
 
 							<tbody className="divide-y divide-slate-200 text-gray-700">
-								{isPending ?
+								{!bloodBanks ?
 									<tr>
 										<td
-											colSpan="4"
+											colSpan="5"
 											className="text-center py-6 text-gray-500">
 											Loading blood banks...
 										</td>
@@ -573,7 +635,7 @@ const EmergencyBooking = () => {
 									))
 								:	<tr>
 										<td
-											colSpan="4"
+											colSpan="5"
 											className="text-center py-6 text-gray-500">
 											No Blood Bank Found.
 										</td>
