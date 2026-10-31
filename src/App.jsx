@@ -4,6 +4,7 @@ import About from "./pages/About";
 import NotFound from "./pages/NotFound";
 import EmergencyBooking from "./pages/EmergencyBooking";
 import Receipt from "./pages/Receipt";
+import TrackStatus from "./pages/TrackStatus";
 function App() {
 	return (
 		<Router>
@@ -27,6 +28,10 @@ function App() {
 				<Route
 					path="/receipt"
 					element={<Receipt />}
+				/>
+				<Route
+					path="/track-status"
+					element={<TrackStatus />}
 				/>
 			</Routes>
 		</Router>

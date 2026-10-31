@@ -334,7 +334,7 @@ const EmergencyBooking = () => {
 								Choose Blood Bank <span className="text-red-700">*</span>
 							</label>
 							<select
-								className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline bg-white"
+								className="shadow border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline bg-white"
 								id="bloodBankId"
 								disabled={isPending}
 								onChange={(e) => setBloodBankId(e.target.value)}
