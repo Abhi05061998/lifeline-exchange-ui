@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import Header from "../components/Header.jsx";
 import Footer from "../components/Footer.jsx";
 import AppLogo from "../components/ui/AppLogo.jsx"; // Adjust path to your AppLogo component
-import { generateReceiptPDF } from "../components/utils/receiptPdf.js";
 import { fetchBloodBankById } from "../api/bloodBankApi.js";
 
 const Receipt = () => {
@@ -53,10 +52,10 @@ const Receipt = () => {
 		});
 	};
 
-	const handleDownloadPDF = async (reservedPatientDetails) => {
-		// You will call your html2canvas + jsPDF function here later!
-		await generateReceiptPDF(reservedPatientDetails);
-	};
+	// const handleDownloadPDF = async (reservedPatientDetails) => {
+	// 	// You will call your html2canvas + jsPDF function here later!
+	// 	await generateReceiptPDF(reservedPatientDetails);
+	// };
 
 	return (
 		<>
@@ -148,7 +147,7 @@ const Receipt = () => {
 					{/* Action Buttons */}
 					<div className="flex flex-col sm:flex-row gap-3">
 						<button
-							onClick={handleDownloadPDF}
+							// onClick={handleDownloadPDF}
 							className="cursor-pointer flex-1 bg-red-600 hover:bg-red-700 text-white font-medium py-3 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2">
 							📥 Download PDF Receipt
 						</button>
