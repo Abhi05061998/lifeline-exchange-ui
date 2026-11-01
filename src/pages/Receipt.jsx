@@ -9,30 +9,70 @@ const Receipt = () => {
 	const location = useLocation();
 	const navigate = useNavigate();
 
-	// Retrieve reservation data passed from the booking form
-	const reservedPatientDetails = location.state?.reservation.reservation;
-	console.log(reservedPatientDetails);
+	// Retrieve reservation data safely with optional chaining
+	const reservedPatientDetails = location.state?.reservation?.reservation;
+
 	const { data: fetchedBloodBank } = useQuery({
-		queryKey: ["fetchedBloodBank"],
-		queryFn: () => fetchBloodBankById(reservedPatientDetails.bloodBankId),
+		queryKey: ["fetchedBloodBank", reservedPatientDetails?.bloodBankId],
+		queryFn: () => fetchBloodBankById(reservedPatientDetails?.bloodBankId),
+		enabled: !!reservedPatientDetails?.bloodBankId,
+		onError: (err) => console.error("Blood bank fetch error:", err),
 	});
+
 	// Fallback if accessed directly without data
 	if (!reservedPatientDetails) {
 		return (
 			<>
 				<Header />
-				<div className="bg-slate-50 min-h-screen py-6 px-4 flex flex-col items-center">
-					<div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 text-center max-w-md w-full">
-						<h2 className="text-xl font-bold text-slate-800 mb-2">
+				<div
+					style={{
+						backgroundColor: "#f8fafc",
+						minHeight: "100vh",
+						padding: "24px 16px",
+						display: "flex",
+						flexDirection: "column",
+						alignItems: "center",
+					}}>
+					<div
+						style={{
+							backgroundColor: "#ffffff",
+							padding: "32px",
+							borderRadius: "16px",
+							boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+							border: "1px solid #e2e8f0",
+							textAlign: "center",
+							maxWidth: "448px",
+							width: "100%",
+						}}>
+						<h2
+							style={{
+								fontSize: "20px",
+								fontWeight: "bold",
+								color: "#1e293b",
+								marginBottom: "8px",
+							}}>
 							No Receipt Found
 						</h2>
-						<p className="text-slate-500 text-sm mb-6">
+						<p
+							style={{
+								color: "#64748b",
+								fontSize: "14px",
+								marginBottom: "24px",
+							}}>
 							It looks like you haven't completed a reservation or the session
 							data expired.
 						</p>
 						<button
 							onClick={() => navigate("/")}
-							className="bg-red-600 hover:bg-red-700 cursor-pointer text-white font-medium px-6 py-2.5 rounded-xl transition">
+							style={{
+								backgroundColor: "#dc2626",
+								color: "#ffffff",
+								fontWeight: "500",
+								padding: "10px 24px",
+								borderRadius: "12px",
+								border: "none",
+								cursor: "pointer",
+							}}>
 							Go Back Home
 						</button>
 					</div>
@@ -52,98 +92,219 @@ const Receipt = () => {
 		});
 	};
 
+<<<<<<< HEAD
 	// const handleDownloadPDF = async (reservedPatientDetails) => {
 	// 	// You will call your html2canvas + jsPDF function here later!
 	// 	await generateReceiptPDF(reservedPatientDetails);
 	// };
+=======
+	const handleDownloadPDF = async () => {
+		await generateReceiptPDF(reservedPatientDetails.patientName);
+	};
+>>>>>>> 4d3a38f671d1782d1f8c6454ef6f92c4e25ef63b
 
 	return (
 		<>
 			<Header />
-			<div className="min-h-screen bg-slate-50 py-12 px-4 flex flex-col items-center">
+			<div
+				style={{
+					minHeight: "100vh",
+					backgroundColor: "#f8fafc",
+					padding: "48px 16px",
+					display: "flex",
+					flexDirection: "column",
+					alignItems: "center",
+				}}>
 				{/* HIDDEN LOGO CONTAINER FOR html2canvas TO CAPTURE */}
 				<div
 					id="pdf-logo"
-					className="hidden">
+					style={{ display: "none" }}>
 					<AppLogo />
 				</div>
 
-				<div className="max-w-xl w-full bg-white shadow-xl rounded-2xl p-8 border border-slate-100">
+				{/* PDF CONTENT WRAPPER - Inline styles prevent oklch crashes */}
+				<div
+					id="receipt-content"
+					style={{
+						backgroundColor: "#ffffff",
+						color: "#1e293b",
+						padding: "32px",
+						borderRadius: "16px",
+						border: "1px solid #e2e8f0",
+						maxWidth: "576px",
+						width: "100%",
+						fontFamily: "Arial, sans-serif",
+					}}>
+					{/* Centered Logo Container */}
+					<div
+						style={{
+							display: "flex",
+							justifyContent: "center",
+							alignItems: "center",
+							marginBottom: "24px",
+						}}>
+						<AppLogo />
+					</div>
+
 					{/* Success Header */}
-					<div className="text-center mb-8">
-						<div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 text-green-600 rounded-full text-2xl font-bold mb-3 shadow-inner">
+					<div style={{ textAlign: "center", marginBottom: "32px" }}>
+						<div
+							style={{
+								display: "inline-flex",
+								alignItems: "center",
+								justifyContent: "center",
+								width: "64px",
+								height: "64px",
+								backgroundColor: "#dcfce7",
+								color: "#16a34a",
+								borderRadius: "50%",
+								fontSize: "24px",
+								fontWeight: "bold",
+								marginBottom: "12px",
+							}}>
 							✓
 						</div>
-						<h1 className="text-2xl font-bold text-slate-800">
+						<h1
+							style={{
+								fontSize: "24px",
+								fontWeight: "bold",
+								color: "#1e293b",
+								margin: 0,
+							}}>
 							Reservation Successful!
 						</h1>
-						<p className="text-slate-500 text-sm mt-1">
+						<p style={{ color: "#64748b", fontSize: "14px", marginTop: "4px" }}>
 							Your blood unit{reservedPatientDetails.unitsNeeded > 1 ? "s" : ""}{" "}
 							has been successfully placed on hold.
 						</p>
 					</div>
 
 					{/* Details Summary Card */}
-					<div className="bg-slate-50 rounded-xl p-6 mb-8 space-y-4 border border-slate-200 text-sm">
-						<div className="flex justify-between border-b border-slate-200 pb-3">
-							<span className="text-slate-500 font-medium">Patient Name :</span>
-							<span className="font-semibold text-slate-800">
+					<div
+						style={{
+							backgroundColor: "#f8fafc",
+							borderRadius: "12px",
+							padding: "24px",
+							marginBottom: "32px",
+							border: "1px solid #e2e8f0",
+							fontSize: "14px",
+						}}>
+						<div
+							style={{
+								display: "flex",
+								justifyContent: "space-between",
+								borderBottom: "1px solid #e2e8f0",
+								paddingBottom: "12px",
+								marginBottom: "12px",
+							}}>
+							<span style={{ color: "#64748b", fontWeight: "500" }}>
+								Patient Name :
+							</span>
+							<span style={{ fontWeight: "600", color: "#1e293b" }}>
 								{reservedPatientDetails.patientName}
 							</span>
 						</div>
-						<div className="flex justify-between border-b border-slate-200 pb-3">
-							<span className="text-slate-500 font-medium">
-								Blood Bank Name :
-							</span>
-							<span className="font-semibold text-slate-800">
-								{reservedPatientDetails.hospitalName}
-							</span>
-						</div>
-						<div className="flex justify-between border-b border-slate-200 pb-3">
-							<span className="text-slate-500 font-medium">
+						<div
+							style={{
+								display: "flex",
+								justifyContent: "space-between",
+								borderBottom: "1px solid #e2e8f0",
+								paddingBottom: "12px",
+								marginBottom: "12px",
+							}}>
+							<span style={{ color: "#64748b", fontWeight: "500" }}>
 								Hospital Name :
 							</span>
-							<span className="font-semibold text-slate-800">
+							<span style={{ fontWeight: "600", color: "#1e293b" }}>
 								{reservedPatientDetails.hospitalName}
 							</span>
 						</div>
-						<div className="flex justify-between border-b border-slate-200 pb-3">
-							<span className="text-slate-500 font-medium">
+						<div
+							style={{
+								display: "flex",
+								justifyContent: "space-between",
+								borderBottom: "1px solid #e2e8f0",
+								paddingBottom: "12px",
+								marginBottom: "12px",
+							}}>
+							<span style={{ color: "#64748b", fontWeight: "500" }}>
 								Blood Bank Name :
 							</span>
-							<span className="font-semibold text-slate-800">
-								{fetchedBloodBank.name}
+							<span style={{ fontWeight: "600", color: "#1e293b" }}>
+								{fetchedBloodBank?.name || "Loading..."}
 							</span>
 						</div>
-						<div className="flex justify-between border-b border-slate-200 pb-3">
-							<span className="text-slate-500 font-medium">
+						<div
+							style={{
+								display: "flex",
+								justifyContent: "space-between",
+								borderBottom: "1px solid #e2e8f0",
+								paddingBottom: "12px",
+								marginBottom: "12px",
+							}}>
+							<span style={{ color: "#64748b", fontWeight: "500" }}>
 								Blood Group Required :
 							</span>
-							<span className="font-bold text-red-600 bg-red-50 px-2.5 py-0.5 rounded-md">
+							<span
+								style={{
+									fontWeight: "bold",
+									color: "#dc2626",
+									backgroundColor: "#fee2e2",
+									padding: "2px 8px",
+									borderRadius: "6px",
+								}}>
 								{reservedPatientDetails.bloodGroupRequired}
 							</span>
 						</div>
-						<div className="flex justify-between border-b border-slate-200 pb-3">
-							<span className="text-slate-500 font-medium">Units Needed :</span>
-							<span className="font-semibold text-slate-800">
+						<div
+							style={{
+								display: "flex",
+								justifyContent: "space-between",
+								borderBottom: "1px solid #e2e8f0",
+								paddingBottom: "12px",
+								marginBottom: "12px",
+							}}>
+							<span style={{ color: "#64748b", fontWeight: "500" }}>
+								Units Needed :
+							</span>
+							<span style={{ fontWeight: "600", color: "#1e293b" }}>
 								{reservedPatientDetails.unitsNeeded} Unit
 								{reservedPatientDetails.unitsNeeded > 1 ? "s" : ""}
 							</span>
 						</div>
-						<div className="flex justify-between border-b border-slate-200 pb-3">
-							<span className="text-slate-500 font-medium">Status:</span>
-							<span className="font-semibold text-amber-600 bg-amber-50 px-2.5 py-0.5 rounded-md">
+						<div
+							style={{
+								display: "flex",
+								justifyContent: "space-between",
+								borderBottom: "1px solid #e2e8f0",
+								paddingBottom: "12px",
+								marginBottom: "12px",
+							}}>
+							<span style={{ color: "#64748b", fontWeight: "500" }}>
+								Status:
+							</span>
+							<span
+								style={{
+									fontWeight: "600",
+									color: "#d97706",
+									backgroundColor: "#fef3c7",
+									padding: "2px 8px",
+									borderRadius: "6px",
+								}}>
 								{reservedPatientDetails.status}
 							</span>
 						</div>
-						<div className="flex justify-between pt-1">
-							<span className="text-slate-500 font-medium">Deadline :</span>
-							<span className="font-semibold text-slate-800">
+						<div style={{ display: "flex", justifyContent: "space-between" }}>
+							<span style={{ color: "#64748b", fontWeight: "500" }}>
+								Deadline :
+							</span>
+							<span style={{ fontWeight: "600", color: "#1e293b" }}>
 								{formatToIST(reservedPatientDetails.reservationDeadline)}
 							</span>
 						</div>
 					</div>
 
+<<<<<<< HEAD
 					{/* Action Buttons */}
 					<div className="flex flex-col sm:flex-row gap-3">
 						<button
@@ -157,6 +318,23 @@ const Receipt = () => {
 							Track Status
 						</button>
 					</div>
+=======
+					{/* Action Buttons (Outside receipt-content so they won't be printed in the PDF) */}
+				</div>
+
+				{/* Action Buttons Container */}
+				<div className="max-w-xl w-full mt-6 flex flex-col sm:flex-row gap-3">
+					<button
+						onClick={handleDownloadPDF}
+						className="cursor-pointer flex-1 bg-red-600 hover:bg-red-700 text-white font-medium py-3 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+						📥 Download PDF Receipt
+					</button>
+					<button
+						onClick={() => navigate("/track-status")}
+						className="cursor-pointer flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-3 px-4 rounded-xl transition flex items-center justify-center">
+						Track Status
+					</button>
+>>>>>>> 4d3a38f671d1782d1f8c6454ef6f92c4e25ef63b
 				</div>
 			</div>
 			<Footer />
