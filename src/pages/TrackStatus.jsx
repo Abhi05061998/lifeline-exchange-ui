@@ -2,52 +2,100 @@ import { useState } from "react";
 import Header from "../components/Header.jsx";
 import Footer from "../components/Footer.jsx";
 import { useMutation } from "@tanstack/react-query";
-import { fetchBloodReservationTrackStatus } from "../api/trackStatusApi.js";
+import {
+	fetchBloodReservationTrackStatus,
+	fetchDonationRegistrationTrackStatus,
+} from "../api/trackStatusApi.js";
+import getDateTimeComponents from "../components/utils/getDateTimeComponents.js";
 
 export default function TrackStatus() {
 	const [identifier, setIdentifier] = useState("");
 	const [reservationResult, setReservationResult] = useState(null);
+	const [donationRegistrationResult, setDonationRegistrationResult] =
+		useState(null);
 	const [hasSearched, setHasSearched] = useState(false);
 	const [serviceType, setServiceType] = useState("");
 	const payload = { serviceType, identifier };
-	const { mutateAsync, isPending, isError } = useMutation({
+	const { mutateAsync: bloodReservation, isPending: ISPENDING } = useMutation({
 		mutationFn: (payload) => fetchBloodReservationTrackStatus(payload),
 		onSuccess: () => {
 			setHasSearched(true);
 			console.log("Tracking Successful");
 		},
 	});
+	const { mutateAsync: DonationRegistration, isPending } = useMutation({
+		mutationFn: (payload) => fetchDonationRegistrationTrackStatus(payload),
+		onSuccess: (data) => {
+			setHasSearched(true);
+			console.log("Tracking Successful");
+			console.log(data);
+		},
+	});
 
 	const handleSearch = async (e) => {
-		try {
-			e.preventDefault();
-			if (!identifier.trim()) return;
-			const response = await mutateAsync(payload);
-			const patientDetails = response.reservationDetails[0];
-			setReservationResult({
-				id: patientDetails._id,
-				patientName: patientDetails.patientName,
-				patientContactNumber: patientDetails.contactNumber,
-				patientContactEmail: patientDetails.contactEmail || "-",
-				bloodGroupRequired: patientDetails.bloodGroupRequired,
-				unitsNeeded: patientDetails.unitsNeeded,
-				hospitalName: patientDetails.hospitalName,
-				bloodBankName: patientDetails.bloodBankId.name,
-				bloodBankAddress: `${patientDetails.bloodBankId.address}, ${patientDetails.bloodBankId.city}, ${patientDetails.bloodBankId.state}`,
-				bloodBankContactNumber: patientDetails.bloodBankId.contactNumber,
-				bloodBankLocation: patientDetails.bloodBankId.mapLocation,
-				status: patientDetails.status,
-				BookingDate: new Date(patientDetails.createdAt).toLocaleDateString(),
-				reservationDeadline: new Date(
-					patientDetails.reservationDeadline,
-				).toLocaleDateString(),
-				prescriptionUrl: patientDetails.doctorPrescriptionUrl,
-			});
-		} catch (error) {
-			console.error("Error fetching reservation status:", error);
-			setReservationResult(null);
-		} finally {
-			setHasSearched(true);
+		if (serviceType === "bloodReservation") {
+			try {
+				e.preventDefault();
+				if (!identifier.trim()) return;
+				const response = await bloodReservation(payload);
+				const patientDetails = response.reservationDetails[0];
+				setReservationResult({
+					id: patientDetails._id,
+					patientName: patientDetails.patientName,
+					patientContactNumber: patientDetails.contactNumber,
+					patientContactEmail: patientDetails.contactEmail || "-",
+					bloodGroupRequired: patientDetails.bloodGroupRequired,
+					unitsNeeded: patientDetails.unitsNeeded,
+					hospitalName: patientDetails.hospitalName,
+					bloodBankName: patientDetails.bloodBankId.name,
+					bloodBankAddress: `${patientDetails.bloodBankId.address}, ${patientDetails.bloodBankId.city}, ${patientDetails.bloodBankId.state}`,
+					bloodBankContactNumber: patientDetails.bloodBankId.contactNumber,
+					bloodBankLocation: patientDetails.bloodBankId.mapLocation,
+					status: patientDetails.status,
+					BookingDate: getDateTimeComponents(patientDetails.createdAt),
+					reservationDeadline: getDateTimeComponents(
+						patientDetails.reservationDeadline,
+					),
+					prescriptionUrl: patientDetails.doctorPrescriptionUrl,
+				});
+			} catch (error) {
+				console.error("Error fetching reservation status:", error);
+				setReservationResult(null);
+			} finally {
+				setHasSearched(true);
+			}
+		}
+		if (serviceType === "donationRegistration") {
+			try {
+				e.preventDefault();
+				if (!identifier.trim()) return;
+				const response = await DonationRegistration(payload);
+				const patientDetails = response;
+				// setDonationRegistrationResult({
+				// 	id: patientDetails._id,
+				// 	patientName: patientDetails.patientName,
+				// 	patientContactNumber: patientDetails.contactNumber,
+				// 	patientContactEmail: patientDetails.contactEmail || "-",
+				// 	bloodGroupRequired: patientDetails.bloodGroupRequired,
+				// 	unitsNeeded: patientDetails.unitsNeeded,
+				// 	hospitalName: patientDetails.hospitalName,
+				// 	bloodBankName: patientDetails.bloodBankId.name,
+				// 	bloodBankAddress: `${patientDetails.bloodBankId.address}, ${patientDetails.bloodBankId.city}, ${patientDetails.bloodBankId.state}`,
+				// 	bloodBankContactNumber: patientDetails.bloodBankId.contactNumber,
+				// 	bloodBankLocation: patientDetails.bloodBankId.mapLocation,
+				// 	status: patientDetails.status,
+				// 	BookingDate: getDateTimeComponents(patientDetails.createdAt),
+				// 	reservationDeadline: getDateTimeComponents(
+				// 		patientDetails.reservationDeadline,
+				// 	),
+				// 	prescriptionUrl: patientDetails.doctorPrescriptionUrl,
+				// });
+			} catch (error) {
+				console.error("Error fetching donation status:", error);
+				setDonationRegistrationResult(null);
+			} finally {
+				setHasSearched(true);
+			}
 		}
 	};
 	// Helper function for dynamic status badge colors
@@ -135,7 +183,7 @@ export default function TrackStatus() {
 								</div>
 								<button
 									type="submit"
-									disabled={isPending}
+									disabled={ISPENDING}
 									className="px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white font-medium rounded-xl shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 disabled:opacity-50 flex items-center justify-center min-w-30">
 									{isPending ?
 										<svg
@@ -162,9 +210,9 @@ export default function TrackStatus() {
 					)}
 
 					{/* Results Section */}
-					{hasSearched && (
+					{hasSearched && serviceType === "bloodReservation" && (
 						<div className="transition-all animate-fadeIn">
-							{reservationResult ?
+							{reservationResult && serviceType === "bloodReservation" ?
 								/* Success Result Card */
 								<div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
 									{/* Card Header */}
@@ -287,6 +335,142 @@ export default function TrackStatus() {
 											</div>
 											<a
 												href={reservationResult.prescriptionUrl}
+												target="_blank"
+												rel="noopener noreferrer"
+												className="text-sm font-medium text-rose-600 hover:text-rose-700 underline underline-offset-4">
+												View Uploaded Prescription &rarr;
+											</a>
+										</div>
+									</div>
+								</div>
+							: (
+								donationRegistrationResult &&
+								serviceType === "donationRegistration"
+							) ?
+								<div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+									{/* Card Header */}
+									<div className="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+										<div>
+											<p className="text-xs text-slate-400 uppercase tracking-wider">
+												Registration ID
+											</p>
+											<p className="font-mono font-semibold text-lg">
+												{donationRegistrationResult.id}
+											</p>
+										</div>
+										<span
+											className={`px-3.5 py-1 rounded-full text-xs font-semibold border ${getStatusBadge(donationRegistrationResult.status)}`}>
+											{donationRegistrationResult.status}
+										</span>
+									</div>
+
+									{/* Card Body Details */}
+									<div className="p-6 sm:p-8 space-y-6">
+										<div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+											<div>
+												<p className="text-xs font-medium text-slate-400 uppercase">
+													Patient Name
+												</p>
+												<p className="text-base font-semibold text-slate-800 mt-0.5">
+													{donationRegistrationResult.patientName}
+												</p>
+											</div>
+											<div>
+												<p className="text-xs font-medium text-slate-400 uppercase">
+													Patient Contact Number
+												</p>
+												<p className="text-base font-semibold text-slate-800 mt-0.5">
+													{donationRegistrationResult.patientContactNumber}
+												</p>
+											</div>
+											<div>
+												<p className="text-xs font-medium text-slate-400 uppercase">
+													Patient Contact Email
+												</p>
+												<p className="text-base font-semibold text-slate-800 mt-0.5">
+													{donationRegistrationResult.patientContactEmail}
+												</p>
+											</div>
+											<div>
+												<p className="text-xs font-medium text-slate-400 uppercase">
+													Blood Group & Units
+												</p>
+												<p className="text-base font-semibold text-slate-800 mt-0.5">
+													<span className="text-rose-600 font-bold">
+														{donationRegistrationResult.bloodGroupRequired}
+													</span>{" "}
+													({donationRegistrationResult.unitsNeeded} Unit
+													{donationRegistrationResult.unitsNeeded > 1 ?
+														"s"
+													:	""}
+													)
+												</p>
+											</div>
+											<div>
+												<p className="text-xs font-medium text-slate-400 uppercase">
+													Hospital Name
+												</p>
+												<p className="text-base font-semibold text-slate-800 mt-0.5">
+													{donationRegistrationResult.hospitalName}
+												</p>
+											</div>
+											<div>
+												<p className="text-xs font-medium text-slate-400 uppercase">
+													Assigned Blood Bank Name
+												</p>
+												<p className="text-base font-semibold text-slate-800 mt-0.5">
+													{donationRegistrationResult.bloodBankName}
+												</p>
+											</div>
+											<div>
+												<p className="text-xs font-medium text-slate-400 uppercase">
+													Assigned Blood Bank Contact Number
+												</p>
+												<a
+													href={`tel:${donationRegistrationResult.bloodBankContactNumber}`}
+													className="text-rose-600 hover:text-rose-700 font-medium underline">
+													{donationRegistrationResult.bloodBankContactNumber}
+												</a>
+											</div>
+											<div>
+												<p className="text-xs font-medium text-slate-400 uppercase">
+													Assigned Blood Bank Address
+												</p>
+												<p className="text-base font-semibold text-slate-800 mt-0.5">
+													{donationRegistrationResult.bloodBankAddress}
+												</p>
+											</div>
+											<div>
+												<p className="text-xs font-medium text-slate-400 uppercase">
+													Assigned Blood Bank Location
+												</p>
+												<a
+													href={donationRegistrationResult.bloodBankLocation}
+													target="_blank"
+													rel="noopener noreferrer"
+													className="text-sm font-medium text-rose-600 hover:text-rose-700 underline underline-offset-4">
+													View Map Location &rarr;
+												</a>
+											</div>
+											<div>
+												<p className="text-xs font-medium text-slate-400 uppercase">
+													Reservation Deadline
+												</p>
+												<p className="text-base font-semibold text-rose-600 mt-0.5">
+													{donationRegistrationResult.reservationDeadline}
+												</p>
+											</div>
+										</div>
+
+										<div className="border-t border-slate-100 pt-6 flex flex-wrap items-center justify-between gap-4">
+											<div className="text-xs text-slate-500">
+												Requested on:{" "}
+												<span className="font-medium text-slate-700">
+													{donationRegistrationResult.BookingDate}
+												</span>
+											</div>
+											<a
+												href={donationRegistrationResult.prescriptionUrl}
 												target="_blank"
 												rel="noopener noreferrer"
 												className="text-sm font-medium text-rose-600 hover:text-rose-700 underline underline-offset-4">

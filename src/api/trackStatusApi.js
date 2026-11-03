@@ -13,16 +13,10 @@ export const fetchBloodReservationTrackStatus = async (payload) => {
 		throw new Error(message);
 	}
 };
-export const fetchDonationRegistrationTrackStatus = async (
-	serviceType,
-	identifier,
-) => {
+export const fetchDonationRegistrationTrackStatus = async (payload) => {
 	try {
-		const response = await api.post("/trackStatus", {
-			serviceType,
-			identifier,
-		});
-		return response;
+		const response = await api.post("/trackStatus", payload);
+		return response.data.user;
 	} catch (error) {
 		// Pass along the backend error message if available, else generic error
 		const message =
