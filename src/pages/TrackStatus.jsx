@@ -37,6 +37,7 @@ export default function TrackStatus() {
 			try {
 				e.preventDefault();
 				if (!identifier.trim()) return;
+				setDonationRegistrationResult(null);
 				const response = await bloodReservation(payload);
 				const patientDetails = response.reservationDetails[0];
 				setReservationResult({
@@ -69,27 +70,25 @@ export default function TrackStatus() {
 			try {
 				e.preventDefault();
 				if (!identifier.trim()) return;
+				setReservationResult(null);
 				const response = await DonationRegistration(payload);
-				const patientDetails = response;
-				// setDonationRegistrationResult({
-				// 	id: patientDetails._id,
-				// 	patientName: patientDetails.patientName,
-				// 	patientContactNumber: patientDetails.contactNumber,
-				// 	patientContactEmail: patientDetails.contactEmail || "-",
-				// 	bloodGroupRequired: patientDetails.bloodGroupRequired,
-				// 	unitsNeeded: patientDetails.unitsNeeded,
-				// 	hospitalName: patientDetails.hospitalName,
-				// 	bloodBankName: patientDetails.bloodBankId.name,
-				// 	bloodBankAddress: `${patientDetails.bloodBankId.address}, ${patientDetails.bloodBankId.city}, ${patientDetails.bloodBankId.state}`,
-				// 	bloodBankContactNumber: patientDetails.bloodBankId.contactNumber,
-				// 	bloodBankLocation: patientDetails.bloodBankId.mapLocation,
-				// 	status: patientDetails.status,
-				// 	BookingDate: getDateTimeComponents(patientDetails.createdAt),
-				// 	reservationDeadline: getDateTimeComponents(
-				// 		patientDetails.reservationDeadline,
-				// 	),
-				// 	prescriptionUrl: patientDetails.doctorPrescriptionUrl,
-				// });
+				const donorDetails = response;
+				setDonationRegistrationResult({
+					campId: donorDetails.camp_details._id,
+					donorName: donorDetails.name,
+					donorGender: donorDetails.donor_details.gender,
+					donorAge: donorDetails.donor_details.age,
+					donorContactNumber: donorDetails.donor_details.phone,
+					donorContactEmail: donorDetails.donor_details.email || "-",
+					bloodGroup: donorDetails.donor_details.bloodGroup,
+					campName: donorDetails.camp_details.campName,
+					campVenue: donorDetails.camp_details.venue,
+					organizedBy: donorDetails.camp_details.organizedBy,
+					campStatus: donorDetails.camp_details.status,
+					donationStatus: donorDetails.status,
+					registeredOn: donorDetails.registered_on,
+					donationDate: getDateTimeComponents(donorDetails.camp_details.date),
+				});
 			} catch (error) {
 				console.error("Error fetching donation status:", error);
 				setDonationRegistrationResult(null);
@@ -107,6 +106,7 @@ export default function TrackStatus() {
 				return "bg-emerald-100 text-emerald-800 border-emerald-300";
 			case "Pending":
 			case "Cross matching":
+			case "Upcoming":
 			case "Not Donated":
 				return "bg-amber-100 text-amber-800 border-amber-300";
 			case "Fulfilled":
@@ -183,9 +183,9 @@ export default function TrackStatus() {
 								</div>
 								<button
 									type="submit"
-									disabled={ISPENDING}
+									disabled={ISPENDING || isPending}
 									className="px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white font-medium rounded-xl shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 disabled:opacity-50 flex items-center justify-center min-w-30">
-									{isPending ?
+									{ISPENDING || isPending ?
 										<svg
 											className="animate-spin h-5 w-5 text-white"
 											xmlns="http://www.w3.org/2000/svg"
@@ -210,7 +210,7 @@ export default function TrackStatus() {
 					)}
 
 					{/* Results Section */}
-					{hasSearched && serviceType === "bloodReservation" && (
+					{hasSearched && (
 						<div className="transition-all animate-fadeIn">
 							{reservationResult && serviceType === "bloodReservation" ?
 								/* Success Result Card */
@@ -352,16 +352,30 @@ export default function TrackStatus() {
 									<div className="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-4">
 										<div>
 											<p className="text-xs text-slate-400 uppercase tracking-wider">
-												Registration ID
+												Camp ID
 											</p>
 											<p className="font-mono font-semibold text-lg">
-												{donationRegistrationResult.id}
+												{donationRegistrationResult.campId}
 											</p>
 										</div>
-										<span
-											className={`px-3.5 py-1 rounded-full text-xs font-semibold border ${getStatusBadge(donationRegistrationResult.status)}`}>
-											{donationRegistrationResult.status}
-										</span>
+										<div>
+											<p className="text-xs mb-2 text-slate-400 uppercase tracking-wider">
+												Donation Status
+											</p>
+											<span
+												className={`px-3.5 py-1 rounded-full text-xs font-semibold border ${getStatusBadge(donationRegistrationResult.donationStatus)}`}>
+												{donationRegistrationResult.donationStatus}
+											</span>
+										</div>
+										<div>
+											<p className="text-xs mb-2 text-slate-400 uppercase tracking-wider">
+												Camp Status
+											</p>
+											<span
+												className={`px-3.5 py-1 rounded-full text-xs font-semibold border ${getStatusBadge(donationRegistrationResult.campStatus)}`}>
+												{donationRegistrationResult.campStatus}
+											</span>
+										</div>
 									</div>
 
 									{/* Card Body Details */}
@@ -369,113 +383,97 @@ export default function TrackStatus() {
 										<div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
 											<div>
 												<p className="text-xs font-medium text-slate-400 uppercase">
-													Patient Name
+													Donor Name
 												</p>
 												<p className="text-base font-semibold text-slate-800 mt-0.5">
-													{donationRegistrationResult.patientName}
+													{donationRegistrationResult.donorName}
 												</p>
 											</div>
 											<div>
 												<p className="text-xs font-medium text-slate-400 uppercase">
-													Patient Contact Number
+													Donor Age
 												</p>
 												<p className="text-base font-semibold text-slate-800 mt-0.5">
-													{donationRegistrationResult.patientContactNumber}
+													{donationRegistrationResult.donorAge} Years
 												</p>
 											</div>
 											<div>
 												<p className="text-xs font-medium text-slate-400 uppercase">
-													Patient Contact Email
+													Donor Gender
 												</p>
 												<p className="text-base font-semibold text-slate-800 mt-0.5">
-													{donationRegistrationResult.patientContactEmail}
+													{donationRegistrationResult.donorGender}
 												</p>
 											</div>
 											<div>
 												<p className="text-xs font-medium text-slate-400 uppercase">
-													Blood Group & Units
+													Donor Contact Number
+												</p>
+												<p className="text-base font-semibold text-slate-800 mt-0.5">
+													{donationRegistrationResult.donorContactNumber}
+												</p>
+											</div>
+											<div>
+												<p className="text-xs font-medium text-slate-400 uppercase">
+													Donor Contact Email
+												</p>
+												<p className="text-base font-semibold text-slate-800 mt-0.5">
+													{donationRegistrationResult.donorContactEmail}
+												</p>
+											</div>
+											<div>
+												<p className="text-xs font-medium text-slate-400 uppercase">
+													Blood Group
 												</p>
 												<p className="text-base font-semibold text-slate-800 mt-0.5">
 													<span className="text-rose-600 font-bold">
-														{donationRegistrationResult.bloodGroupRequired}
-													</span>{" "}
-													({donationRegistrationResult.unitsNeeded} Unit
-													{donationRegistrationResult.unitsNeeded > 1 ?
-														"s"
-													:	""}
-													)
+														{donationRegistrationResult.bloodGroup}
+													</span>
 												</p>
 											</div>
+
 											<div>
 												<p className="text-xs font-medium text-slate-400 uppercase">
-													Hospital Name
+													Assigned Camp Name
 												</p>
 												<p className="text-base font-semibold text-slate-800 mt-0.5">
-													{donationRegistrationResult.hospitalName}
+													{donationRegistrationResult.campName}
 												</p>
 											</div>
+
 											<div>
 												<p className="text-xs font-medium text-slate-400 uppercase">
-													Assigned Blood Bank Name
+													Assigned Camp Venue
 												</p>
 												<p className="text-base font-semibold text-slate-800 mt-0.5">
-													{donationRegistrationResult.bloodBankName}
+													{donationRegistrationResult.campVenue}
 												</p>
 											</div>
 											<div>
 												<p className="text-xs font-medium text-slate-400 uppercase">
-													Assigned Blood Bank Contact Number
-												</p>
-												<a
-													href={`tel:${donationRegistrationResult.bloodBankContactNumber}`}
-													className="text-rose-600 hover:text-rose-700 font-medium underline">
-													{donationRegistrationResult.bloodBankContactNumber}
-												</a>
-											</div>
-											<div>
-												<p className="text-xs font-medium text-slate-400 uppercase">
-													Assigned Blood Bank Address
+													Assigned Camp Organized By
 												</p>
 												<p className="text-base font-semibold text-slate-800 mt-0.5">
-													{donationRegistrationResult.bloodBankAddress}
+													{donationRegistrationResult.organizedBy}
 												</p>
 											</div>
 											<div>
 												<p className="text-xs font-medium text-slate-400 uppercase">
-													Assigned Blood Bank Location
-												</p>
-												<a
-													href={donationRegistrationResult.bloodBankLocation}
-													target="_blank"
-													rel="noopener noreferrer"
-													className="text-sm font-medium text-rose-600 hover:text-rose-700 underline underline-offset-4">
-													View Map Location &rarr;
-												</a>
-											</div>
-											<div>
-												<p className="text-xs font-medium text-slate-400 uppercase">
-													Reservation Deadline
+													Donation Date
 												</p>
 												<p className="text-base font-semibold text-rose-600 mt-0.5">
-													{donationRegistrationResult.reservationDeadline}
+													{donationRegistrationResult.donationDate}
 												</p>
 											</div>
 										</div>
 
 										<div className="border-t border-slate-100 pt-6 flex flex-wrap items-center justify-between gap-4">
 											<div className="text-xs text-slate-500">
-												Requested on:{" "}
+												Registered on:{" "}
 												<span className="font-medium text-slate-700">
-													{donationRegistrationResult.BookingDate}
+													{donationRegistrationResult.registeredOn}
 												</span>
 											</div>
-											<a
-												href={donationRegistrationResult.prescriptionUrl}
-												target="_blank"
-												rel="noopener noreferrer"
-												className="text-sm font-medium text-rose-600 hover:text-rose-700 underline underline-offset-4">
-												View Uploaded Prescription &rarr;
-											</a>
 										</div>
 									</div>
 								</div>
@@ -485,11 +483,12 @@ export default function TrackStatus() {
 										!
 									</div>
 									<h3 className="text-lg font-semibold text-slate-800">
-										No Reservation Found
+										No Blood Reservation or Donation Registration Found
 									</h3>
 									<p className="text-sm text-slate-500 max-w-sm mx-auto">
-										We couldn't find any active reservation matching that ID or
-										contact number. Please check your details and try again.
+										We couldn't find any active donation or blood reservation
+										matching that ID or contact number. Please check your
+										details and try again.
 									</p>
 								</div>
 							}
