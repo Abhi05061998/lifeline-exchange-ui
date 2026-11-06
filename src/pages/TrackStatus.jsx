@@ -163,7 +163,7 @@ export default function TrackStatus() {
 										type="text"
 										value={identifier}
 										onChange={(e) => setIdentifier(e.target.value)}
-										placeholder="Enter Reservation ID or Email or Phone Number..."
+										placeholder="Enter Email or Phone Number..."
 										className="w-full px-4 py-3 pl-11 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-all"
 										required
 									/>
