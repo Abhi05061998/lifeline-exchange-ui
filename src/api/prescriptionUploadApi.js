@@ -1,4 +1,4 @@
-import api from "./axios";
+import api from "../lib/axios";
 
 export const prescriptionUpload = async (formData) => {
 	const response = await api.post("/upload", formData, {

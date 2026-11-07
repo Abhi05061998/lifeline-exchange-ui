@@ -7,20 +7,24 @@ import Footer from "../../components/Footer.jsx";
 import { donorRegister } from "../../api/loginRegisterApi.js";
 
 export default function DonorRegister() {
-	const [formData, setFormData] = useState({
-		fullName: "",
-		email: "",
-		phone: "",
-		password: "",
-		bloodGroup: "",
-		age: "",
-		gender: "",
-		address: "",
-		city: "",
-		state: "",
-		country: "",
-		pinCode: "",
-		lastDonationDate: "",
+	const [formData, setFormData] = useState(() => {
+		return localStorage.getItem("donorFormData") ?
+				JSON.parse(localStorage.getItem("donorFormData"))
+			:	{
+					fullName: "",
+					email: "",
+					phone: "",
+					password: "",
+					bloodGroup: "",
+					age: "",
+					gender: "",
+					address: "",
+					city: "",
+					state: "",
+					country: "",
+					pinCode: "",
+					lastDonationDate: "",
+				};
 	});
 	const [isSaving, setIsSaving] = useState(false); // State to track the saving process
 
@@ -41,9 +45,6 @@ export default function DonorRegister() {
 			console.log("Donor registered successfully", data);
 		},
 		onError: (error) => {
-			const errorMsg =
-				error?.response?.data?.message ||
-				"Registration failed. Please try again.";
 			toast.error("Failed to Register Donor", {
 				position: "top-right",
 				autoClose: 4000,
@@ -57,7 +58,34 @@ export default function DonorRegister() {
 	const handleChange = (e) => {
 		setFormData({ ...formData, [e.target.name]: e.target.value });
 	};
-	const handleSaveProcess = () => {};
+	const handleSaveProcess = () => {
+		try {
+			setIsSaving(true);
+			const data = JSON.stringify(formData);
+			localStorage.setItem("donorFormData", data);
+			toast.success("Data Saved Successfully", {
+				position: "top-right",
+				autoClose: 5000,
+				hideProgressBar: false,
+				closeOnClick: true,
+				pauseOnHover: true,
+				draggable: true,
+				progress: undefined,
+				theme: "light",
+				transition: Bounce,
+			});
+		} catch (error) {
+			toast.error("Failed to Save Data", {
+				position: "top-right",
+				autoClose: 4000,
+				theme: "light",
+				transition: Bounce,
+			});
+			console.error("Error saving donor data:", error);
+		} finally {
+			setIsSaving(false);
+		}
+	};
 	const handleSubmit = async (e) => {
 		e.preventDefault();
 		try {
