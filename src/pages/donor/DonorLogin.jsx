@@ -1,85 +1,138 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import Header from "../../components/Header.jsx";
-import Footer from "../../components/Footer.jsx";
+import { useNavigate, Link } from "react-router-dom";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import api from "../../lib/axios"; // Your configured axios instance
 
 export default function DonorLogin() {
-	const [identifier, setIdentifier] = useState("");
+	const [identifier, setIdentifier] = useState(""); // Can be email or phone
 	const [password, setPassword] = useState("");
+
+	const navigate = useNavigate();
+
+	// TanStack Query mutation for logging in
+	const {
+		mutate: loginDonor,
+		isPending: isLoggingIn,
+		isError,
+		error,
+	} = useMutation({
+		mutationFn: async (credentials) => {
+			const response = await api.post("/donors/login", credentials);
+			return response.data;
+		},
+		onSuccess: () => {
+			// Cookie is automatically saved by the browser via httpOnly response headers
+			toast.success("Login successful!");
+
+			// Redirect the user straight to their dashboard
+			navigate("/donor/dashboard");
+		},
+		onError: (error) => {
+			const errorMsg =
+				error?.response?.data?.message ||
+				"Invalid credentials. Please try again.";
+			toast.error(errorMsg);
+			console.error("Login error:", error);
+		},
+	});
 
 	const handleSubmit = (e) => {
 		e.preventDefault();
-		// TODO: Integrate your TanStack Query mutation or API call here
-		console.log("Logging in with:", { identifier, password });
+		loginDonor({ identifier, password });
 	};
 
 	return (
-		<>
-			<Header />
-			<div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
-				<div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-2">
+		<div className="min-h-screen bg-slate-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+			<div className="max-w-md w-full space-y-8 bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+				<div className="text-center space-y-2">
 					<h2 className="text-3xl font-bold tracking-tight text-slate-900">
-						Donor Portal Login
+						Donor Sign In
 					</h2>
 					<p className="text-sm text-slate-600">
-						Enter your registered email or phone number to access your account.
+						Enter your email or phone number to access your donor portal.
+					</p>
+					{isError && (
+						<div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+							⚠️{" "}
+							{error?.response?.data?.message ||
+								error?.message ||
+								"Something went wrong. Please try again."}
+						</div>
+					)}
+				</div>
+
+				<form
+					className="space-y-6"
+					onSubmit={handleSubmit}>
+					<div>
+						<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
+							Email or Phone Number
+						</label>
+						<input
+							type="text"
+							value={identifier}
+							onChange={(e) => setIdentifier(e.target.value)}
+							required
+							disabled={isLoggingIn}
+							placeholder="Enter email or 10-digit phone"
+							className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+						/>
+					</div>
+
+					<div>
+						<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
+							Password
+						</label>
+						<input
+							type="password"
+							value={password}
+							onChange={(e) => setPassword(e.target.value)}
+							required
+							disabled={isLoggingIn}
+							placeholder="••••••••"
+							className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+						/>
+					</div>
+
+					<button
+						type="submit"
+						disabled={isLoggingIn}
+						className="cursor-pointer w-full py-3 px-4 border border-transparent rounded-xl shadow-sm text-white font-medium bg-rose-600 hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 transition-all disabled:opacity-50 flex items-center justify-center">
+						{isLoggingIn ?
+							<svg
+								className="animate-spin h-5 w-5 text-white mr-2"
+								xmlns="http://www.w3.org/2000/svg"
+								fill="none"
+								viewBox="0 0 24 24">
+								<circle
+									className="opacity-25"
+									cx="12"
+									cy="12"
+									r="10"
+									stroke="currentColor"
+									strokeWidth="4"></circle>
+								<path
+									className="opacity-75"
+									fill="currentColor"
+									d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+							</svg>
+						:	null}
+						{isLoggingIn ? "Signing In..." : "Sign In"}
+					</button>
+				</form>
+
+				<div className="text-center mt-4">
+					<p className="text-sm text-slate-600">
+						Don't have an account?{" "}
+						<Link
+							to="/donor/register"
+							className="font-medium text-rose-600 hover:text-rose-500 underline underline-offset-4">
+							Register here
+						</Link>
 					</p>
 				</div>
-
-				<div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-					<div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-2xl sm:px-10">
-						<form
-							className="space-y-6"
-							onSubmit={handleSubmit}>
-							<div>
-								<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
-									Email or Phone Number
-								</label>
-								<input
-									type="text"
-									value={identifier}
-									onChange={(e) => setIdentifier(e.target.value)}
-									required
-									placeholder="e.g. user@example.com or 9876543210"
-									className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-all"
-								/>
-							</div>
-
-							<div>
-								<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
-									Password
-								</label>
-								<input
-									type="password"
-									value={password}
-									onChange={(e) => setPassword(e.target.value)}
-									required
-									placeholder="••••••••"
-									className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-all"
-								/>
-							</div>
-
-							<button
-								type="submit"
-								className="w-full py-3 px-4 border border-transparent rounded-xl shadow-sm text-white font-medium bg-rose-600 hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 transition-all">
-								Sign In
-							</button>
-						</form>
-
-						<div className="mt-6 text-center">
-							<p className="text-sm text-slate-600">
-								Don't have an account?{" "}
-								<Link
-									to="/donor/register"
-									className="font-medium text-rose-600 hover:text-rose-500 underline underline-offset-4">
-									Register here
-								</Link>
-							</p>
-						</div>
-					</div>
-				</div>
 			</div>
-			<Footer />
-		</>
+		</div>
 	);
 }

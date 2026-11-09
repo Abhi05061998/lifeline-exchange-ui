@@ -1,5 +1,4 @@
 import axios from "axios";
-import { getStoredAccessToken } from "../lib/authToken.js";
 
 const api = axios.create({
 	// Automatically prefixes all requests with /api,
@@ -10,16 +9,15 @@ const api = axios.create({
 		"Content-Type": "application/json",
 	},
 });
-// Request Interceptor: Automatically attaches the Bearer token to every request
-api.interceptors.request.use(
-	(config) => {
-		const token = getStoredAccessToken();
-		if (token) {
-			config.headers.Authorization = `Bearer ${token}`;
-		}
-		return config;
-	},
+api.interceptors.response.use(
+	(response) => response, // Pass successful responses straight through
 	(error) => {
+		// If the backend says unauthorized (cookie expired/invalid)
+		if (error.response && error.response.status === 401) {
+			// Force a clean redirect to the login page
+			// Using window.location ensures all React state is wiped clean
+			window.location.href = "/donor/login"; // Also have to add for official login page
+		}
 		return Promise.reject(error);
 	},
 );

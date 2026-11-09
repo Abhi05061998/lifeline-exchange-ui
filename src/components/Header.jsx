@@ -39,7 +39,7 @@ const Header = () => {
 							Official Portal
 						</Link>
 						<Link
-							to="/login-donor"
+							to="/donor/dashboard"
 							className="px-5 py-2.5 text-sm font-semibold bg-green-600 text-white rounded-xl hover:bg-green-700 transition-all shadow-sm shadow-green-200">
 							Donor Portal
 						</Link>
@@ -147,7 +147,7 @@ const Header = () => {
 							Official Portal
 						</Link>
 						<Link
-							to="/login-donor"
+							to="/donor/dashboard"
 							className="px-5 py-2.5 text-sm font-semibold bg-green-600 text-white rounded-xl hover:bg-green-700 transition-all shadow-sm shadow-green-200">
 							Donor Portal
 						</Link>

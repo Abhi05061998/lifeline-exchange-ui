@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { ToastContainer, toast, Bounce } from "react-toastify";
 import Header from "../../components/Header.jsx";
 import Footer from "../../components/Footer.jsx";
 import { donorRegister } from "../../api/loginRegisterApi.js";
 
 export default function DonorRegister() {
+	const navigate = useNavigate();
 	const [formData, setFormData] = useState(() => {
 		return localStorage.getItem("donorFormData") ?
 				JSON.parse(localStorage.getItem("donorFormData"))
@@ -42,10 +44,17 @@ export default function DonorRegister() {
 				theme: "light",
 				transition: Bounce,
 			});
+
+			// Navigate cleanly on separate lines
+			navigate("/donor/dashboard");
 			console.log("Donor registered successfully", data);
 		},
 		onError: (error) => {
-			toast.error("Failed to Register Donor", {
+			// Pull the specific error message from the backend if it exists
+			const errorMsg =
+				error?.response?.data?.message || "Failed to Register Donor";
+
+			toast.error(errorMsg, {
 				position: "top-right",
 				autoClose: 4000,
 				theme: "light",
@@ -56,7 +65,21 @@ export default function DonorRegister() {
 	});
 
 	const handleChange = (e) => {
-		setFormData({ ...formData, [e.target.name]: e.target.value });
+		const { name, value } = e.target;
+
+		if (name === "age") {
+			if (value === "" || value.length <= 2) {
+				setFormData({
+					...formData,
+					[name]: value,
+				});
+			}
+		} else {
+			setFormData({
+				...formData,
+				[name]: value,
+			});
+		}
 	};
 	const handleSaveProcess = () => {
 		try {
@@ -191,8 +214,16 @@ export default function DonorRegister() {
 									<input
 										type="tel"
 										name="phone"
+										maxLength={10}
+										minLength={10}
 										value={formData.phone}
-										onChange={handleChange}
+										onChange={(e) => {
+											const onlyDigits = e.target.value.replace(/\D/g, "");
+											setFormData((prev) => ({
+												...prev,
+												phone: onlyDigits, // Updates only this specific field in the object
+											}));
+										}}
 										pattern="\d{10}"
 										required
 										disabled={isRegistering}
@@ -280,7 +311,7 @@ export default function DonorRegister() {
 										Pin Code <span className="text-red-700">*</span>
 									</label>
 									<input
-										type="text"
+										type="number"
 										name="pinCode"
 										value={formData.pinCode}
 										onChange={handleChange}

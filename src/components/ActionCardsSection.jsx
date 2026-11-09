@@ -41,7 +41,7 @@ const ActionCardsSection = () => {
 							</p>
 						</div>
 						<Link
-							to="/login-donor"
+							to="/donor/dashboard"
 							className="mt-6 text-sm font-bold text-red-600 hover:text-red-700 flex items-center gap-1">
 							Donor Portal &rarr;
 						</Link>
@@ -62,7 +62,7 @@ const ActionCardsSection = () => {
 							</p>
 						</div>
 						<Link
-							to="/login-official"
+							to="/official/dashboard"
 							className="mt-6 text-sm font-bold text-sky-600 hover:text-sky-700 flex items-center gap-1">
 							Official Login &rarr;
 						</Link>
