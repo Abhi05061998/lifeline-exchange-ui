@@ -1,32 +1,41 @@
-import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { toast } from "react-toastify";
-import api from "../../lib/axios"; // Your configured axios instance
+import { ToastContainer, toast, Bounce } from "react-toastify";
+import { Eye, EyeOff } from "lucide-react";
+import { donorLogin } from "../../api/loginRegisterApi";
 
 export default function DonorLogin() {
+	const location = useLocation();
+
+	useEffect(() => {
+		// Show toast ONLY if redirected here from logging out
+		if (location.state?.justLoggedOut) {
+			toast.success("Logged out successfully");
+
+			// Clear location state so a hard refresh doesn't pop it up again
+			window.history.replaceState({}, document.title);
+		}
+	}, [location.state]);
 	const [identifier, setIdentifier] = useState(""); // Can be email or phone
 	const [password, setPassword] = useState("");
-
+	const [showPassword, setShowPassword] = useState(false);
 	const navigate = useNavigate();
 
 	// TanStack Query mutation for logging in
 	const {
-		mutate: loginDonor,
+		mutateAsync: loginDonor,
 		isPending: isLoggingIn,
 		isError,
 		error,
 	} = useMutation({
-		mutationFn: async (credentials) => {
-			const response = await api.post("/donors/login", credentials);
-			return response.data;
-		},
-		onSuccess: () => {
+		mutationFn: () => donorLogin(identifier, password),
+		onSuccess: (data) => {
 			// Cookie is automatically saved by the browser via httpOnly response headers
-			toast.success("Login successful!");
-
 			// Redirect the user straight to their dashboard
-			navigate("/donor/dashboard");
+			navigate("/donor/dashboard", {
+				state: { donorProfile: data, justLoggedIn: true },
+			});
 		},
 		onError: (error) => {
 			const errorMsg =
@@ -44,6 +53,19 @@ export default function DonorLogin() {
 
 	return (
 		<div className="min-h-screen bg-slate-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+			<ToastContainer
+				position="top-right"
+				autoClose={5000}
+				hideProgressBar={false}
+				newestOnTop={false}
+				closeOnClick
+				rtl={false}
+				pauseOnFocusLoss
+				draggable
+				pauseOnHover
+				theme="light"
+				transition={Bounce}
+			/>
 			<div className="max-w-md w-full space-y-8 bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
 				<div className="text-center space-y-2">
 					<h2 className="text-3xl font-bold tracking-tight text-slate-900">
@@ -84,15 +106,26 @@ export default function DonorLogin() {
 						<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
 							Password
 						</label>
-						<input
-							type="password"
-							value={password}
-							onChange={(e) => setPassword(e.target.value)}
-							required
-							disabled={isLoggingIn}
-							placeholder="••••••••"
-							className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
-						/>
+						<div className="relative">
+							<input
+								type={showPassword ? "text" : "password"}
+								value={password}
+								onChange={(e) => setPassword(e.target.value)}
+								required
+								disabled={isLoggingIn}
+								placeholder="••••••••"
+								className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+							/>
+
+							<button
+								type="button"
+								onClick={() => setShowPassword(!showPassword)}
+								className="absolute inset-y-0 right-0 pr-3 flex items-center">
+								{showPassword ?
+									<Eye className="h-5 w-5 " />
+								:	<EyeOff className="h-5 w-5 " />}
+							</button>
+						</div>
 					</div>
 
 					<button

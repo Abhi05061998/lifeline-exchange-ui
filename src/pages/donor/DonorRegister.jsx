@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { ToastContainer, toast, Bounce } from "react-toastify";
+import { Eye, EyeOff } from "lucide-react";
 import Header from "../../components/Header.jsx";
 import Footer from "../../components/Footer.jsx";
 import { donorRegister } from "../../api/loginRegisterApi.js";
@@ -29,25 +30,14 @@ export default function DonorRegister() {
 				};
 	});
 	const [isSaving, setIsSaving] = useState(false); // State to track the saving process
-
+	const [showPassword, setShowPassword] = useState(false);
 	const { mutateAsync: registerDonor, isPending: isRegistering } = useMutation({
 		mutationFn: (formData) => donorRegister(formData),
 		onSuccess: (data) => {
-			toast.success("Donor Registration is Successful", {
-				position: "top-right",
-				autoClose: 5000,
-				hideProgressBar: false,
-				closeOnClick: true,
-				pauseOnHover: true,
-				draggable: true,
-				progress: undefined,
-				theme: "light",
-				transition: Bounce,
-			});
-
 			// Navigate cleanly on separate lines
-			navigate("/donor/dashboard");
-			console.log("Donor registered successfully", data);
+			navigate("/donor/dashboard", {
+				state: { response: data, justLoggedIn: true },
+			});
 		},
 		onError: (error) => {
 			// Pull the specific error message from the backend if it exists
@@ -236,16 +226,26 @@ export default function DonorRegister() {
 										Password (min 6 chars){" "}
 										<span className="text-red-700">*</span>
 									</label>
-									<input
-										type="password"
-										name="password"
-										value={formData.password}
-										onChange={handleChange}
-										minLength={6}
-										required
-										disabled={isRegistering}
-										className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
-									/>
+									<div className="relative">
+										<input
+											type={showPassword ? "text" : "password"}
+											name="password"
+											value={formData.password}
+											onChange={handleChange}
+											minLength={6}
+											required
+											disabled={isRegistering}
+											className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+										/>
+										<button
+											type="button"
+											onClick={() => setShowPassword(!showPassword)}
+											className="absolute inset-y-0 right-0 pr-3 flex items-center">
+											{showPassword ?
+												<Eye className="h-5 w-5 " />
+											:	<EyeOff className="h-5 w-5 " />}
+										</button>
+									</div>
 								</div>
 
 								<div>
