@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ToastContainer, toast, Bounce } from "react-toastify";
+import NotificationBell from "../../components/NotificationBell";
 import {
 	Heart,
 	Calendar,
@@ -12,7 +13,6 @@ import {
 	Award,
 	CheckCircle2,
 	MapPin,
-	Bell,
 	ShieldCheck,
 	X,
 	Edit3,
@@ -22,6 +22,7 @@ import {
 	donorLogout,
 	donorUpdateProfile,
 } from "../../api/dashboardApi";
+import AppLogo from "../../components/ui/AppLogo";
 import Footer from "../../components/Footer";
 
 export default function DonorDashboard() {
@@ -98,9 +99,16 @@ export default function DonorDashboard() {
 		if (donor) {
 			setFormData({
 				fullName: donor.fullName || "",
-				bloodGroup: donor.bloodGroup || "",
+				email: donor.email || "",
 				phone: donor.phone || "",
+				bloodGroup: donor.bloodGroup || "",
+				age: donor.age || "",
+				gender: donor.gender || "",
+				pinCode: donor.pinCode || "",
+				address: donor.address || "",
 				city: donor.city || "",
+				state: donor.state || "",
+				country: donor.country || "",
 			});
 		}
 		setIsModalOpen(true);
@@ -108,7 +116,21 @@ export default function DonorDashboard() {
 
 	// Handle form input changes
 	const handleChange = (e) => {
-		setFormData({ ...formData, [e.target.name]: e.target.value });
+		const { name, value } = e.target;
+
+		if (name === "age") {
+			if (value === "" || value.length <= 2) {
+				setFormData({
+					...formData,
+					[name]: value,
+				});
+			}
+		} else {
+			setFormData({
+				...formData,
+				[name]: value,
+			});
+		}
 	};
 
 	// Handle form submit
@@ -163,20 +185,9 @@ export default function DonorDashboard() {
 			{/* Top Navigation Bar */}
 			<header className="bg-white border-b border-slate-200 sticky top-0 z-30">
 				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-					<div className="flex items-center space-x-3">
-						<div className="bg-rose-50 p-2 rounded-xl text-rose-600">
-							<Droplet className="h-6 w-6 fill-current" />
-						</div>
-						<span className="text-xl font-bold tracking-tight text-slate-900">
-							Lifeline <span className="text-rose-600">Exchange</span>
-						</span>
-					</div>
-
+					<AppLogo />
 					<div className="flex items-center space-x-4">
-						<button className="p-2 text-slate-400 hover:text-slate-600 relative rounded-full hover:bg-slate-100 transition-colors">
-							<Bell className="h-5 w-5" />
-							<span className="absolute top-1.5 right-1.5 h-2 w-2 bg-rose-600 rounded-full"></span>
-						</button>
+						<NotificationBell donorBloodGroup={donor?.bloodGroup} />
 						<div className="h-6 w-px bg-slate-200"></div>
 						<div className="flex items-center space-x-3">
 							<div className="h-10 w-10 rounded-full bg-rose-100 text-rose-700 font-bold flex items-center justify-center">
@@ -269,21 +280,22 @@ export default function DonorDashboard() {
 								Total Donations
 							</p>
 							<p className="text-2xl font-bold text-slate-900">
-								{donor?.totalDonations || 0} Times
+								{donor?.totalDonations || 0} Time
+								{donor?.totalDonations?.length >= 1 ? "s" : ""}
 							</p>
 						</div>
 					</div>
 
 					<div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
 						<div className="p-4 bg-rose-50 text-rose-600 rounded-2xl">
-							<Heart className="h-8 w-8 fill-current text-rose-600" />
+							<MapPin className="h-8 w-8" />
 						</div>
 						<div>
 							<p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
 								City
 							</p>
 							<p className="text-2xl font-bold text-slate-900">
-								{donor?.city || "Kolkata"}
+								{donor?.city || ""}
 							</p>
 						</div>
 					</div>
@@ -332,7 +344,8 @@ export default function DonorDashboard() {
 							</div>
 							<p className="text-slate-300 text-sm">
 								Your blood group is registered and ready to assist emergency
-								requests in your area.
+								requests in your area. Click on the bell icon and see the blood
+								requests.
 							</p>
 						</div>
 					</div>
@@ -341,9 +354,10 @@ export default function DonorDashboard() {
 
 			{/* UPDATE PROFILE MODAL */}
 			{isModalOpen && (
-				<div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-					<div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-xl border border-slate-200 space-y-6 relative animate-in fade-in zoom-in duration-200">
-						<div className="flex items-center justify-between border-b border-slate-100 pb-4">
+				<div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
+					<div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-xl border border-slate-200 space-y-6 relative my-auto max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in duration-200">
+						{/* Sticky Header */}
+						<div className="flex items-center justify-between border-b border-slate-100 pb-4 sticky top-0 bg-white z-20">
 							<div className="flex items-center space-x-3">
 								<div className="p-2 bg-rose-50 text-rose-600 rounded-xl">
 									<User className="h-6 w-6" />
@@ -360,77 +374,197 @@ export default function DonorDashboard() {
 						</div>
 
 						<form
-							onSubmit={handleSubmitUpdate}
-							className="space-y-4">
-							<div>
-								<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-1">
-									Full Name
-								</label>
-								<input
-									type="text"
-									name="fullName"
-									value={formData.fullName}
-									onChange={handleChange}
-									required
-									className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500"
-								/>
+							className="space-y-6"
+							onSubmit={handleSubmitUpdate}>
+							<div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+								<div>
+									<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
+										Full Name
+									</label>
+									<input
+										type="text"
+										name="fullName"
+										value={formData.fullName}
+										onChange={handleChange}
+										required
+										disabled={isUpdating}
+										className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+									/>
+								</div>
+
+								<div>
+									<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
+										Email Address
+									</label>
+									<input
+										type="email"
+										name="email"
+										value={formData.email}
+										onChange={handleChange}
+										required
+										disabled={isUpdating}
+										className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+									/>
+								</div>
+
+								<div>
+									<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
+										Phone Number (10 digits)
+									</label>
+									<input
+										type="tel"
+										name="phone"
+										maxLength={10}
+										minLength={10}
+										value={formData.phone}
+										onChange={(e) => {
+											const onlyDigits = e.target.value.replace(/\D/g, "");
+											setFormData((prev) => ({
+												...prev,
+												phone: onlyDigits,
+											}));
+										}}
+										pattern="\d{10}"
+										required
+										disabled={isUpdating}
+										className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+									/>
+								</div>
+
+								<div>
+									<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
+										Blood Group
+									</label>
+									<select
+										name="bloodGroup"
+										value={formData.bloodGroup}
+										onChange={handleChange}
+										required
+										disabled={isUpdating}
+										className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50">
+										<option value="">Select Blood Group</option>
+										<option value="A+">A+</option>
+										<option value="A-">A-</option>
+										<option value="B+">B+</option>
+										<option value="B-">B-</option>
+										<option value="AB+">AB+</option>
+										<option value="AB-">AB-</option>
+										<option value="O+">O+</option>
+										<option value="O-">O-</option>
+									</select>
+								</div>
+
+								<div>
+									<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
+										Age
+									</label>
+									<input
+										type="number"
+										name="age"
+										value={formData.age}
+										onChange={handleChange}
+										required
+										min={18}
+										max={65}
+										disabled={isUpdating}
+										className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+									/>
+								</div>
+
+								<div>
+									<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
+										Gender
+									</label>
+									<select
+										name="gender"
+										value={formData.gender}
+										onChange={handleChange}
+										required
+										disabled={isUpdating}
+										className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50">
+										<option value="">Select Gender</option>
+										<option value="Male">Male</option>
+										<option value="Female">Female</option>
+										<option value="Other">Other</option>
+									</select>
+								</div>
+
+								<div>
+									<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
+										Pin Code
+									</label>
+									<input
+										type="number"
+										name="pinCode"
+										value={formData.pinCode}
+										onChange={handleChange}
+										required
+										disabled={isUpdating}
+										className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+									/>
+								</div>
+								<div>
+									<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
+										Street Address
+									</label>
+									<input
+										type="text"
+										name="address"
+										value={formData.address}
+										onChange={handleChange}
+										required
+										disabled={isUpdating}
+										className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+									/>
+								</div>
+							</div>
+							<div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+								<div>
+									<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
+										City
+									</label>
+									<input
+										type="text"
+										name="city"
+										value={formData.city}
+										onChange={handleChange}
+										required
+										disabled={isUpdating}
+										className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+									/>
+								</div>
+								<div>
+									<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
+										State
+									</label>
+									<input
+										type="text"
+										name="state"
+										value={formData.state}
+										onChange={handleChange}
+										required
+										disabled={isUpdating}
+										className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+									/>
+								</div>
+								<div>
+									<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
+										Country
+									</label>
+									<input
+										type="text"
+										name="country"
+										value={formData.country}
+										onChange={handleChange}
+										required
+										disabled={isUpdating}
+										className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+									/>
+								</div>
 							</div>
 
-							<div>
-								<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-1">
-									Blood Group
-								</label>
-								<select
-									name="bloodGroup"
-									value={formData.bloodGroup}
-									onChange={handleChange}
-									required
-									className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
-									<option value="">Select Blood Group</option>
-									<option value="A+">A+</option>
-									<option value="A-">A-</option>
-									<option value="B+">B+</option>
-									<option value="B-">B-</option>
-									<option value="AB+">AB+</option>
-									<option value="AB-">AB-</option>
-									<option value="O+">O+</option>
-									<option value="O-">O-</option>
-								</select>
-							</div>
-
-							<div>
-								<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-1">
-									Phone Number
-								</label>
-								<input
-									type="text"
-									name="phone"
-									value={formData.phone}
-									onChange={(e) => {
-										const onlyDigits = e.target.value.replace(/\D/g, "");
-										setFormData({ ...formData, phone: onlyDigits });
-									}}
-									maxLength={10}
-									required
-									className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500"
-								/>
-							</div>
-
-							<div>
-								<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-1">
-									City
-								</label>
-								<input
-									type="text"
-									name="city"
-									value={formData.city}
-									onChange={handleChange}
-									required
-									className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500"
-								/>
-							</div>
-
-							<div className="flex items-center justify-end space-x-3 pt-4 border-t border-slate-100">
+							{/* Sticky Footer Actions */}
+							<div className="flex items-center justify-end space-x-3 pt-4 border-t border-slate-100 sticky bottom-0 bg-white pb-2 z-20">
 								<button
 									type="button"
 									onClick={() => setIsModalOpen(false)}
@@ -441,6 +575,25 @@ export default function DonorDashboard() {
 									type="submit"
 									disabled={isUpdating}
 									className="px-6 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-medium transition-all shadow-sm flex items-center space-x-2 disabled:opacity-50 cursor-pointer">
+									{isUpdating ?
+										<svg
+											className="animate-spin h-5 w-5 text-white mr-2"
+											xmlns="http://www.w3.org/2000/svg"
+											fill="none"
+											viewBox="0 0 24 24">
+											<circle
+												className="opacity-25"
+												cx="12"
+												cy="12"
+												r="10"
+												stroke="currentColor"
+												strokeWidth="4"></circle>
+											<path
+												className="opacity-75"
+												fill="currentColor"
+												d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+										</svg>
+									:	null}
 									{isUpdating ? "Saving..." : "Save Changes"}
 								</button>
 							</div>
