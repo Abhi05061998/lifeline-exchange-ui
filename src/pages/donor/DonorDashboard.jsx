@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ToastContainer, toast, Bounce } from "react-toastify";
 import NotificationBell from "../../components/NotificationBell";
+import NewRequestModal from "../../components/NewRequestModal";
 import {
 	Heart,
 	Calendar,
@@ -32,11 +33,20 @@ export default function DonorDashboard() {
 
 	// Modal state & form state
 	const [isModalOpen, setIsModalOpen] = useState(false);
+	const [isCampRegistrationModalOpen, setIsCampRegistrationModalOpen] =
+		useState(false);
 	const [formData, setFormData] = useState({
 		fullName: "",
-		bloodGroup: "",
+		email: "",
 		phone: "",
+		bloodGroup: "",
+		age: "",
+		gender: "",
+		pinCode: "",
+		address: "",
 		city: "",
+		state: "",
+		country: "",
 	});
 
 	// 1. Check if data was passed via navigate state (fresh registration/login)
@@ -230,11 +240,11 @@ export default function DonorDashboard() {
 				<div className="bg-linear-to-r from-rose-600 to-rose-700 rounded-3xl p-6 sm:p-8 text-white shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
 					<div className="space-y-2">
 						<div className="inline-flex items-center space-x-2 px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-xs font-medium text-rose-100">
-							<ShieldCheck className="h-4 w-4" />
+							<ShieldCheck className="h-4 w-4 text-green-400" />
 							<span>Verified Donor Portal</span>
 						</div>
 						<h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-							Welcome back, {donor?.fullName || "Donor"}! 👋
+							Welcome back, {donor?.fullName || "Donor"}! 🙏🏻
 						</h1>
 						<p className="text-rose-100 text-sm max-w-xl">
 							Thank you for being a hero. Your contributions directly support
@@ -308,9 +318,6 @@ export default function DonorDashboard() {
 							<h3 className="text-lg font-bold text-slate-900">
 								Recent Donation History
 							</h3>
-							<button className="text-sm font-medium text-rose-600 hover:text-rose-700">
-								View All
-							</button>
 						</div>
 						<div className="text-center py-8 text-slate-500 text-sm">
 							No donation history recorded yet. Your scheduled donations will
@@ -324,7 +331,9 @@ export default function DonorDashboard() {
 								Quick Actions
 							</h3>
 							<div className="space-y-3">
-								<button className="w-full py-3 px-4 bg-rose-600 hover:bg-rose-700 text-white font-medium rounded-xl transition-all shadow-sm flex items-center justify-center space-x-2 cursor-pointer">
+								<button
+									onClick={() => setIsCampRegistrationModalOpen(true)}
+									className="w-full py-3 px-4 bg-rose-600 hover:bg-rose-700 text-white font-medium rounded-xl transition-all shadow-sm flex items-center justify-center space-x-2 cursor-pointer">
 									<Calendar className="h-5 w-5" />
 									<span>Schedule New Donation</span>
 								</button>
@@ -351,7 +360,13 @@ export default function DonorDashboard() {
 					</div>
 				</div>
 			</main>
-
+			<NewRequestModal
+				isOpen={isCampRegistrationModalOpen}
+				onClose={() => setIsCampRegistrationModalOpen(false)}
+				onSubmitSuccess={(data) => {
+					// Handle success (e.g. invalidate TanStack Query cache or show toast)
+				}}
+			/>
 			{/* UPDATE PROFILE MODAL */}
 			{isModalOpen && (
 				<div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">

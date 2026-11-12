@@ -9,20 +9,14 @@ export default function NotificationBell({ donorBloodGroup }) {
 		queryFn: () => fetchAllBloodReservations(),
 	});
 
-	const requestsList =
-		Array.isArray(bloodRequests) ? bloodRequests : bloodRequests?.data || [];
-	const allowedStatuses = ["Pending", "Cross matching", "Reserved"];
-	const matchedBloodRequests = requestsList.filter(
-		(request) =>
-			request.bloodGroupRequired === donorBloodGroup &&
-			allowedStatuses.includes(request.status),
-	);
+	const [isOpen, setIsOpen] = useState(false);
+	const [notifications, setNotifications] = useState([]);
+	const dropdownRef = useRef(null);
 
 	// Helper to turn milliseconds into readable time ago strings
 	const formatTimeAgo = (isoDate) => {
 		const diffMins = Math.floor(
 			(Date.now() - new Date(isoDate).getTime()) / 60000,
-			// We divide by 60000 because Date.now() - new Date(isoDate).getTime() gives the time difference in milliseconds, and there are 60,000 milliseconds in 1 minute.
 		);
 		if (diffMins < 1) return "Just now";
 		if (diffMins < 60) return `${diffMins} min${diffMins > 1 ? "s" : ""} ago`;
@@ -33,43 +27,19 @@ export default function NotificationBell({ donorBloodGroup }) {
 		return `${diffDays} day${diffDays > 1 ? "s" : ""} ago`;
 	};
 
-	const [isOpen, setIsOpen] = useState(false);
-	const [notifications, setNotifications] = useState(() => {
-		if (!matchedBloodRequests || matchedBloodRequests.length === 0) return [];
-
-		const savedReadStatus = localStorage.getItem("donor_read_notifications");
-		let readIds = [];
-		try {
-			if (savedReadStatus) {
-				readIds = JSON.parse(savedReadStatus);
-			}
-		} catch (e) {
-			readIds = [];
-		}
-
-		return matchedBloodRequests.map((request) => {
-			const reqId = request._id || request.id;
-			return {
-				id: reqId,
-				title: "Matching Blood Request! 🩸",
-				message: `An urgent ${request.bloodGroupRequired} blood group request has been posted.`,
-				time: formatTimeAgo(request.createdAt),
-				patientName: request.patientName,
-				bloodGroup: request.bloodGroupRequired,
-				unitsNeeded: request.unitsNeeded,
-				hospital: request.hospitalName,
-				contactNumber: request.contactNumber,
-				contactEmail: request.contactEmail,
-				status: request.status,
-				read: readIds.includes(reqId),
-			};
-		});
-	});
-	const dropdownRef = useRef(null);
-
-	// Sync notifications whenever bloodRequests data finishes loading or changes
+	// Unified effect to process requests, filter statuses, and apply localStorage read states
 	useEffect(() => {
-		if (!matchedBloodRequests) return;
+		if (!bloodRequests) return;
+
+		const requestsList =
+			Array.isArray(bloodRequests) ? bloodRequests : bloodRequests?.data || [];
+
+		const allowedStatuses = ["Pending", "Cross matching", "Reserved"];
+		const matched = requestsList.filter(
+			(request) =>
+				request.bloodGroupRequired === donorBloodGroup &&
+				allowedStatuses.includes(request.status),
+		);
 
 		// Retrieve saved read status IDs from localStorage
 		const savedReadStatus = localStorage.getItem("donor_read_notifications");
@@ -82,8 +52,7 @@ export default function NotificationBell({ donorBloodGroup }) {
 			readIds = [];
 		}
 
-		const mapped = matchedBloodRequests.map((request, index) => {
-			// Use stable MongoDB _id if available, fallback to index
+		const mapped = matched.map((request) => {
 			const reqId = request._id;
 			return {
 				id: reqId,
@@ -106,6 +75,7 @@ export default function NotificationBell({ donorBloodGroup }) {
 
 	// Save read states to localStorage whenever notifications state changes
 	useEffect(() => {
+		if (notifications.length === 0) return;
 		const readIds = notifications.filter((n) => n.read).map((n) => n.id);
 		localStorage.setItem("donor_read_notifications", JSON.stringify(readIds));
 	}, [notifications]);
@@ -208,7 +178,7 @@ export default function NotificationBell({ donorBloodGroup }) {
 												</strong>{" "}
 												<em className="text-black">
 													{notif.unitsNeeded} Unit
-													{notif.unitsNeeded.length > 1 ? "s" : ""}
+													{String(notif.unitsNeeded).length > 1 ? "s" : ""}
 												</em>
 											</p>
 										)}

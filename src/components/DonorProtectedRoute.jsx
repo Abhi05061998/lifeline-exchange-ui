@@ -13,8 +13,6 @@ export default function DonorProtectedRoute({ children }) {
 			const response = await api.get("/dashboard/donor");
 			return response.data;
 		},
-		retry: false,
-		refetchOnWindowFocus: false,
 	});
 
 	useEffect(() => {
