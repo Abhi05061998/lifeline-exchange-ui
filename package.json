@@ -19,6 +19,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.4",
+    "react-select": "^5.10.2",
     "react-spinners": "^0.17.1",
     "react-toastify": "^11.1.0",
     "tailwindcss": "^4.3.3"
@@ -36,6 +37,7 @@
   },
   "allowScripts": {
     "jspdf@4.2.1": true,
-    "lucide-react@1.70.0": true
+    "lucide-react@1.70.0": true,
+    "react-select@5.10.2": true
   }
 }

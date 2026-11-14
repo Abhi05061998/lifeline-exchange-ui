@@ -42,9 +42,9 @@ const HeroSection = () => {
 							I Need Blood Now (Emergency)
 						</Link>
 						<Link
-							to="/login-donor"
+							to="/donor/dashboard"
 							className="w-full sm:w-auto px-8 py-4 text-base font-bold text-slate-700 bg-white border-2 border-slate-200 rounded-xl hover:border-green-600 hover:text-green-600 transition-all text-center">
-							Register / Login as Donor
+							Donate Blood
 						</Link>
 					</div>
 

@@ -7,7 +7,6 @@ import NewRequestModal from "../../components/NewRequestModal";
 import {
 	Heart,
 	Calendar,
-	Clock,
 	User,
 	LogOut,
 	Droplet,
@@ -22,6 +21,8 @@ import {
 	fetchDonorProfile,
 	donorLogout,
 	donorUpdateProfile,
+	fetchDonorHistory,
+	fetchDonorProfileStats,
 } from "../../api/dashboardApi";
 import AppLogo from "../../components/ui/AppLogo";
 import Footer from "../../components/Footer";
@@ -67,7 +68,20 @@ export default function DonorDashboard() {
 			passedDonorData ? { donorProfile: passedDonorData } : undefined,
 		staleTime: 1000 * 60 * 5,
 	});
-
+	const { data: historyData, isLoading: isGettingHistory } = useQuery({
+		queryKey: ["DonorHistory"],
+		queryFn: () => fetchDonorHistory(),
+	});
+	const { data: statsData, isLoading: isGettingStats } = useQuery({
+		queryKey: ["DonorStats"],
+		queryFn: () => fetchDonorProfileStats(),
+	});
+	console.log(statsData);
+	const historyList = historyData?.history || [];
+	const totalDonations = historyList?.filter(
+		(item) => item.status === "Donated",
+	).length;
+	console.log("History: ", historyList);
 	const donor = queryData?.donorProfile || queryData?.user || queryData;
 	useEffect(() => {
 		if (justLoggedIn) {
@@ -123,6 +137,18 @@ export default function DonorDashboard() {
 		}
 		setIsModalOpen(true);
 	};
+	const lastDonationDate = queryData?.lastDonationDate;
+
+	const calculateCooldown = (dateString) => {
+		if (!dateString) return { isInCooldown: false, daysRemaining: 0 };
+		const diffTime = Date.now() - new Date(dateString).getTime();
+		const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+		const isInCooldown = diffDays < 90;
+		const daysRemaining = 90 - diffDays;
+		return { isInCooldown, daysRemaining };
+	};
+
+	const { isInCooldown, daysRemaining } = calculateCooldown(lastDonationDate);
 
 	// Handle form input changes
 	const handleChange = (e) => {
@@ -189,7 +215,6 @@ export default function DonorDashboard() {
 			</div>
 		);
 	}
-
 	return (
 		<div className="min-h-screen bg-slate-50 text-slate-900 relative">
 			{/* Top Navigation Bar */}
@@ -248,19 +273,24 @@ export default function DonorDashboard() {
 						</h1>
 						<p className="text-rose-100 text-sm max-w-xl">
 							Thank you for being a hero. Your contributions directly support
-							emergency blood requests across Kolkata.
+							emergency blood requests.
 						</p>
 					</div>
 
-					<div className="bg-white/10 backdrop-blur-md border border-white/20 p-4 rounded-2xl flex items-center space-x-4 w-full md:w-auto">
-						<div className="p-3 rounded-xl bg-emerald-500/20 text-emerald-300">
-							<CheckCircle2 className="h-6 w-6" />
-						</div>
+					<div className="bg-white/10 backdrop-blur-md border border-white/20 p-4 rounded-2xl items-center space-x-4 w-full md:w-auto">
+						{/* Global Eligibility Status Badge */}
+						<h1>Donation Status</h1>
 						<div>
-							<p className="text-xs text-rose-200 uppercase tracking-wider font-medium">
-								Donation Status
-							</p>
-							<p className="text-base font-bold">Ready to Donate 🟢</p>
+							{isInCooldown ?
+								<span className="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-500/20 text-amber-100 rounded-full border border-amber-400/30 backdrop-blur-sm">
+									<span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span>
+									<span>You have to wait {daysRemaining} days to donate</span>
+								</span>
+							:	<span className="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-500/20 text-emerald-100 rounded-full border border-emerald-400/30 backdrop-blur-sm">
+									<span className="h-2 w-2 rounded-full bg-emerald-400"></span>
+									<span>Ready to Donate</span>
+								</span>
+							}
 						</div>
 					</div>
 				</div>
@@ -290,8 +320,8 @@ export default function DonorDashboard() {
 								Total Donations
 							</p>
 							<p className="text-2xl font-bold text-slate-900">
-								{donor?.totalDonations || 0} Time
-								{donor?.totalDonations?.length >= 1 ? "s" : ""}
+								{totalDonations || 0} Time
+								{totalDonations?.length >= 1 ? "s" : ""}
 							</p>
 						</div>
 					</div>
@@ -332,6 +362,7 @@ export default function DonorDashboard() {
 							</h3>
 							<div className="space-y-3">
 								<button
+									disabled={isInCooldown}
 									onClick={() => setIsCampRegistrationModalOpen(true)}
 									className="w-full py-3 px-4 bg-rose-600 hover:bg-rose-700 text-white font-medium rounded-xl transition-all shadow-sm flex items-center justify-center space-x-2 cursor-pointer">
 									<Calendar className="h-5 w-5" />
@@ -363,8 +394,8 @@ export default function DonorDashboard() {
 			<NewRequestModal
 				isOpen={isCampRegistrationModalOpen}
 				onClose={() => setIsCampRegistrationModalOpen(false)}
-				onSubmitSuccess={(data) => {
-					// Handle success (e.g. invalidate TanStack Query cache or show toast)
+				onSubmitSuccess={() => {
+					toast.success("Successfully registered for camp!");
 				}}
 			/>
 			{/* UPDATE PROFILE MODAL */}

@@ -6,7 +6,6 @@ export const fetchDonorProfile = async () => {
 		return response.data;
 	} catch (error) {
 		console.error("Failed to fetch donor profile:", error);
-		// navigate("/donor/login", { replace: true });
 	}
 };
 export const donorLogout = async () => {
@@ -18,6 +17,26 @@ export const donorLogout = async () => {
 	}
 };
 export const donorUpdateProfile = async (updatedData) => {
-	const response = await api.put("/dashboard/donor/update", updatedData);
-	return response.data;
+	try {
+		const response = await api.put("/dashboard/donor/update", updatedData);
+		return response.data;
+	} catch (error) {
+		console.error(error);
+	}
+};
+export const fetchDonorHistory = async () => {
+	try {
+		const response = await api.get("/donors/donationHistory");
+		return response.data;
+	} catch (error) {
+		console.error(error);
+	}
+};
+export const fetchDonorProfileStats = async () => {
+	try {
+		const response = await api.get("/donors/profileStats");
+		return response.data;
+	} catch (error) {
+		console.error(error);
+	}
 };
