@@ -32,11 +32,3 @@ export const fetchDonorHistory = async () => {
 		console.error(error);
 	}
 };
-export const fetchDonorProfileStats = async () => {
-	try {
-		const response = await api.get("/donors/profileStats");
-		return response.data;
-	} catch (error) {
-		console.error(error);
-	}
-};

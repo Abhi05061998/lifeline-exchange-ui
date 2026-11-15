@@ -31,9 +31,15 @@ export default function DonorRegister() {
 	});
 	const [isSaving, setIsSaving] = useState(false); // State to track the saving process
 	const [showPassword, setShowPassword] = useState(false);
-	const { mutateAsync: registerDonor, isPending: isRegistering } = useMutation({
+	const {
+		mutateAsync: registerDonor,
+		isPending: isRegistering,
+		isError,
+		error,
+	} = useMutation({
 		mutationFn: (formData) => donorRegister(formData),
 		onSuccess: (data) => {
+			localStorage.removeItem("donorFormData");
 			// Navigate cleanly on separate lines
 			navigate("/donor/dashboard", {
 				state: { response: data, justLoggedIn: true },
@@ -111,26 +117,9 @@ export default function DonorRegister() {
 					:	null,
 			};
 
-			const response = await registerDonor(submissionPayload);
-			if (response) {
-				setFormData({
-					fullName: "",
-					email: "",
-					phone: "",
-					password: "",
-					bloodGroup: "",
-					age: "",
-					gender: "",
-					address: "",
-					city: "",
-					state: "",
-					country: "",
-					pinCode: "",
-					lastDonationDate: "",
-				});
-			}
+			await registerDonor(submissionPayload);
 		} catch (error) {
-			// Error is handled by mutation onError
+			console.error(error);
 		}
 	};
 
@@ -166,6 +155,14 @@ export default function DonorRegister() {
 							className="space-y-6"
 							onSubmit={handleSubmit}>
 							<div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+								{isError && (
+									<div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+										⚠️{" "}
+										{error?.response?.data?.message ||
+											error?.message ||
+											"Something went wrong. Please try again."}
+									</div>
+								)}
 								<div>
 									<label className="block text-xs font-medium text-slate-700 uppercase tracking-wider mb-2">
 										Full Name <span className="text-red-700">*</span>
