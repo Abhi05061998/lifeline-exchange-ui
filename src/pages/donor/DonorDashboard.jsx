@@ -342,169 +342,182 @@ export default function DonorDashboard() {
 				</div>
 
 				{/* Quick Actions & Recent Activity */}
-				<div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-					<div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6 min-w-0">
-						<div className="flex items-center justify-between">
-							<h3 className="text-lg font-bold text-slate-900">
-								Recent Donation History
-							</h3>
-							<span className="text-xs font-medium text-black bg-slate-100 px-2.5 py-1 rounded-full">
-								Total Records: {historyList.length}
-							</span>
-						</div>
-
-						{historyList.length === 0 ?
-							<div className="text-center py-8 text-black text-sm">
-								No donation history recorded yet. Your registered camps and
-								donations will appear here.
+				{!isGettingHistory && (
+					<div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 min-w-0">
+						<div className="lg:col-span-2 bg-white p-3 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6 min-w-0">
+							<div className="flex items-center justify-between">
+								<h3 className="text-lg font-bold text-slate-900">
+									Recent Donation History
+								</h3>
+								<span className="text-xs font-medium text-black bg-slate-100 px-2.5 py-1 rounded-full">
+									Total Records: {historyList.length}
+								</span>
 							</div>
-						:	<div className="w-full block overflow-x-auto rounded-xl border border-slate-100 pb-1">
-								<table className="w-full text-left border-collapse min-w-162.5">
-									<thead>
-										<tr className="text-xs font-semibold text-black uppercase tracking-wider">
-											<th className="pb-3 px-2 underline underline-offset-2">
-												Camp / Event
-											</th>
-											<th className="pb-3 px-2 underline underline-offset-2">
-												Date
-											</th>
-											<th className="pb-3 px-2 underline underline-offset-2">
-												Camp Status
-											</th>
-											<th className="pb-3 px-2 underline underline-offset-2">
-												Contact Number
-											</th>
-											<th className="pb-3 px-2 underline underline-offset-2">
-												Donation Status
-											</th>
-										</tr>
-									</thead>
-									<tbody className="divide-y divide-slate-100 text-sm">
-										{historyList.map((item) => {
-											const campTitle = item.camp?.campName;
-											const campLocation = item.camp?.venue;
-											const organizerPhone = item.camp?.organizerContactNumber;
-											const displayDate =
-												item.camp?.date ?
-													new Date(item.camp.date).toLocaleDateString("en-IN", {
-														day: "numeric",
-														month: "short",
-														year: "numeric",
-														day: "2-digit",
-													})
-												:	"Pending";
 
-											// Status badge color mapping
-											const statusStyles = {
-												Donated:
-													"bg-emerald-50 text-emerald-700 border-emerald-200",
-												"Not Donated":
-													"bg-slate-100 text-slate-600 border-slate-200",
-												Rejected: "bg-rose-50 text-rose-700 border-rose-200",
-												Cancelled:
-													"bg-amber-50 text-amber-700 border-amber-200",
-												Upcoming: "bg-blue-50 text-blue-700 border-blue-200",
-												Ongoing: "bg-amber-50 text-amber-700 border-amber-200",
-												Completed:
-													"bg-emerald-50 text-emerald-700 border-emerald-200",
-												Cancelled:
-													"bg-slate-100 text-slate-600 border-slate-200",
-											};
+							{historyList.length === 0 ?
+								<div className="text-center py-8 text-black text-sm">
+									No donation history recorded yet. Your registered camps and
+									donations will appear here.
+								</div>
+							:	<div className="w-full max-w-full overflow-x-auto rounded-xl border border-slate-100 pb-1">
+									<table className="w-full table-fixed text-left border-collapse">
+										{" "}
+										<thead>
+											<tr className="text-xs font-semibold text-black uppercase tracking-wider">
+												<th className="pb-3 px-2 w-[50%] underline underline-offset-2">
+													Camp / Event
+												</th>
 
-											return (
-												<tr
-													key={item._id}
-													className="hover:bg-slate-50/50 transition-colors">
-													<td className="py-4 px-2">
-														<p className="font-semibold text-slate-900">
-															{campTitle}
-														</p>
-														{campLocation && (
-															<p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-																<MapPin className="h-3 w-3" /> {campLocation}
+												<th className="pb-3 px-2 w-[23%] underline underline-offset-2">
+													Date
+												</th>
+
+												<th className="pb-3 px-2 w-[27%] underline underline-offset-2">
+													Donation Status
+												</th>
+											</tr>
+										</thead>
+										<tbody className="divide-y divide-slate-100 text-sm">
+											{historyList.map((item) => {
+												const campTitle = item.camp?.campName;
+												const campLocation = item.camp?.venue;
+												const organizerPhone =
+													item.camp?.organizerContactNumber;
+												const displayDate =
+													item.camp?.date ?
+														new Date(item.camp.date).toLocaleDateString(
+															"en-IN",
+															{
+																day: "numeric",
+																month: "short",
+																year: "numeric",
+																day: "2-digit",
+															},
+														)
+													:	"Pending";
+
+												// Status badge color mapping
+												const statusStyles = {
+													Donated:
+														"bg-emerald-50 text-emerald-700 border-emerald-200",
+													"Not Donated":
+														"bg-slate-100 text-slate-600 border-slate-200",
+													Rejected: "bg-rose-50 text-rose-700 border-rose-200",
+													Cancelled:
+														"bg-amber-50 text-amber-700 border-amber-200",
+													Upcoming: "bg-blue-50 text-blue-700 border-blue-200",
+													Ongoing:
+														"bg-amber-50 text-amber-700 border-amber-200",
+													Completed:
+														"bg-emerald-50 text-emerald-700 border-emerald-200",
+													Cancelled:
+														"bg-slate-100 text-slate-600 border-slate-200",
+												};
+
+												return (
+													<tr
+														key={item._id}
+														className="hover:bg-slate-50/50 transition-colors">
+														<td className="py-3 sm:py-4 px-2 min-w-45 sm:min-w-0">
+															<p className="font-semibold text-slate-900 wrap-break-word">
+																{campTitle}
 															</p>
-														)}
-													</td>
-													<td className="py-4 px-2 text-slate-600 whitespace-nowrap">
-														{displayDate}
-													</td>
-													<td className="py-4 px-2 whitespace-nowrap">
-														<span
-															className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${statusStyles[item.camp.status] || "bg-slate-100 text-slate-600 border-slate-200"}`}>
-															{item.camp.status}
-														</span>
-													</td>
 
-													<td className="py-4 px-2 text-slate-600 whitespace-nowrap">
-														{organizerPhone ?
-															<a
-																href={`tel:${organizerPhone}`}
-																className="inline-flex items-center gap-1.5 text-rose-600 hover:text-rose-700 font-medium"
-																title="Call Organizer">
-																<Phone className="h-3.5 w-3.5" />
-																{organizerPhone}
-															</a>
-														:	<span className="text-slate-400 text-xs">N/A</span>
-														}
-													</td>
-													<td className="py-4 px-2 whitespace-nowrap">
-														<span
-															className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${statusStyles[item.status] || "bg-slate-100 text-slate-600 border-slate-200"}`}>
-															{item.status}
-														</span>
-													</td>
-												</tr>
-											);
-										})}
-									</tbody>
-								</table>
-							</div>
-						}
-					</div>
+															<div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
+																{campLocation && (
+																	<span className="inline-flex items-center gap-1 min-w-0">
+																		<MapPin className="h-3 w-3 shrink-0" />
+																		<span className="wrap-break-word">
+																			{campLocation}
+																		</span>
+																	</span>
+																)}
 
-					<div className="space-y-6">
-						<div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-							<h3 className="text-lg font-bold text-slate-900">
-								Quick Actions
-							</h3>
-							<div className="space-y-3">
-								<button
-									disabled={isInCooldown}
-									onClick={() => setIsCampRegistrationModalOpen(true)}
-									className={`w-full py-3 px-4 font-medium rounded-xl transition-all shadow-sm flex items-center justify-center space-x-2 ${
-										isInCooldown ?
-											"bg-slate-200 text-slate-400 cursor-not-allowed shadow-none"
-										:	"bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
-									}`}>
-									<Calendar className="h-5 w-5" />
-									<span>
-										{isInCooldown ?
-											`Scheduling For New Donation Not Available`
-										:	"Schedule New Donation"}
-									</span>
-								</button>
-								<button
-									onClick={handleOpenModal}
-									className="w-full py-3 px-4 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium rounded-xl border border-slate-300 transition-all flex items-center justify-center space-x-2 cursor-pointer">
-									<Edit3 className="h-5 w-5 text-rose-600" />
-									<span>Update Medical Profile</span>
-								</button>
-							</div>
+																<span
+																	className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${statusStyles[item.camp.status] || "bg-slate-100 text-slate-600 border-slate-200"}`}>
+																	{item.camp.status}
+																</span>
+															</div>
+
+															<p className="text-xs text-slate-500 mt-1">
+																{organizerPhone ?
+																	<a
+																		href={`tel:${organizerPhone}`}
+																		className="inline-flex items-center gap-1.5 text-rose-600 hover:text-rose-700 font-medium"
+																		title="Call Organizer">
+																		<Phone className="h-3.5 w-3.5 shrink-0" />
+																		{organizerPhone}
+																	</a>
+																:	<span className="text-slate-400 text-xs">
+																		N/A
+																	</span>
+																}
+															</p>
+														</td>
+
+														<td className="py-3 sm:py-4 px-2 text-slate-600 text-xs sm:text-sm whitespace-normal break-words">
+															{displayDate}
+														</td>
+
+														<td className="py-3 sm:py-4 px-2">
+															<span
+																className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border whitespace-normal ${statusStyles[item.status] || "bg-slate-100 text-slate-600 border-slate-200"}`}>
+																{item.status}
+															</span>
+														</td>
+													</tr>
+												);
+											})}
+										</tbody>
+									</table>
+								</div>
+							}
 						</div>
 
-						<div className="bg-slate-900 text-white p-6 rounded-2xl shadow-sm space-y-3">
-							<div className="flex items-center space-x-2 text-rose-400">
-								<Heart className="h-5 w-5 fill-current" />
-								<h4 className="font-bold">Emergency Need Near You</h4>
+						<div className="space-y-6">
+							<div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+								<h3 className="text-lg font-bold text-slate-900">
+									Quick Actions
+								</h3>
+								<div className="space-y-3">
+									<button
+										disabled={isInCooldown}
+										onClick={() => setIsCampRegistrationModalOpen(true)}
+										className={`w-full py-3 px-4 font-medium rounded-xl transition-all shadow-sm flex items-center justify-center space-x-2 ${
+											isInCooldown ?
+												"bg-slate-200 text-slate-400 cursor-not-allowed shadow-none"
+											:	"bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
+										}`}>
+										<Calendar className="h-5 w-5" />
+										<span>
+											{isInCooldown ?
+												`Scheduling For New Donation Not Available`
+											:	"Schedule New Donation"}
+										</span>
+									</button>
+									<button
+										onClick={handleOpenModal}
+										className="w-full py-3 px-4 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium rounded-xl border border-slate-300 transition-all flex items-center justify-center space-x-2 cursor-pointer">
+										<Edit3 className="h-5 w-5 text-rose-600" />
+										<span>Update Medical Profile</span>
+									</button>
+								</div>
 							</div>
-							<p className="text-slate-300 text-sm">
-								Your blood group is registered and ready to assist emergency
-								requests in your area. Click on the bell icon and see the blood
-								requests.
-							</p>
+
+							<div className="bg-slate-900 text-white p-6 rounded-2xl shadow-sm space-y-3">
+								<div className="flex items-center space-x-2 text-rose-400">
+									<Heart className="h-5 w-5 fill-current" />
+									<h4 className="font-bold">Emergency Need Near You</h4>
+								</div>
+								<p className="text-slate-300 text-sm">
+									Your blood group is registered and ready to assist emergency
+									requests in your area. Click on the bell icon and see the
+									blood requests.
+								</p>
+							</div>
 						</div>
 					</div>
-				</div>
+				)}
 			</main>
 			<NewRequestModal
 				isOpen={isCampRegistrationModalOpen}
