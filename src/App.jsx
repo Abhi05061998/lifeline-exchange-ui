@@ -5,6 +5,11 @@ import NotFound from "./pages/NotFound";
 import EmergencyBooking from "./pages/EmergencyBooking";
 import Receipt from "./pages/Receipt";
 import TrackStatus from "./pages/TrackStatus";
+import DonorLogin from "./pages/donor/DonorLogin";
+import DonorRegister from "./pages/donor/DonorRegister";
+import DonorDashboard from "./pages/donor/DonorDashboard";
+import DonorProtectedRoute from "./components/DonorProtectedRoute";
+import OfficialDashboard from "./pages/official/OfficialDashboard";
 function App() {
 	return (
 		<Router>
@@ -32,6 +37,26 @@ function App() {
 				<Route
 					path="/track-status"
 					element={<TrackStatus />}
+				/>
+				<Route
+					path="/donor/login"
+					element={<DonorLogin />}
+				/>
+				<Route
+					path="/donor/register"
+					element={<DonorRegister />}
+				/>
+				<Route
+					path="/donor/dashboard"
+					element={
+						<DonorProtectedRoute>
+							<DonorDashboard />
+						</DonorProtectedRoute>
+					}
+				/>
+				<Route
+					path="/official/dashboard"
+					element={<OfficialDashboard />}
 				/>
 			</Routes>
 		</Router>

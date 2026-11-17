@@ -1,4 +1,4 @@
-import api from "./axios";
+import api from "../lib/axios";
 
 export const fetchAllBloodBanks = async () => {
 	const response = await api.get("/bloodBanks");

@@ -1,11 +1,22 @@
-import api from "./axios";
+import api from "../lib/axios";
 
-export const fetchTrackStatus = async (serviceType) => {
+export const fetchBloodReservationTrackStatus = async (payload) => {
 	try {
-		const response = await api.post("/trackStatus", {
-			serviceType,
-		});
+		const response = await api.post("/trackStatus", payload);
 		return response.data;
+	} catch (error) {
+		// Pass along the backend error message if available, else generic error
+		const message =
+			error.response?.data?.message ||
+			error.message ||
+			"Failed to fetch status";
+		throw new Error(message);
+	}
+};
+export const fetchDonationRegistrationTrackStatus = async (payload) => {
+	try {
+		const response = await api.post("/trackStatus", payload);
+		return response.data.user;
 	} catch (error) {
 		// Pass along the backend error message if available, else generic error
 		const message =

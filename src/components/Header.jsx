@@ -34,12 +34,12 @@ const Header = () => {
 					{/* Desktop Action Buttons */}
 					<div className="hidden xl:flex items-center gap-3">
 						<Link
-							to="/login-official"
+							to="/official/dashboard"
 							className="text-sm font-medium text-slate-700  hover:border rounded-xl hover:border-red-600  hover:text-red-600 px-3 py-2 transition-colors">
 							Official Portal
 						</Link>
 						<Link
-							to="/login-donor"
+							to="/donor/dashboard"
 							className="px-5 py-2.5 text-sm font-semibold bg-green-600 text-white rounded-xl hover:bg-green-700 transition-all shadow-sm shadow-green-200">
 							Donor Portal
 						</Link>
@@ -142,12 +142,12 @@ const Header = () => {
 
 					<div className="border-t border-slate-100 pt-6 flex flex-col space-y-3">
 						<Link
-							to="/login-official"
+							to="/official/dashboard"
 							className="text-sm font-medium text-slate-700 rounded-xl hover:text-red-600 hover:border hover:border-red-600 px-3 py-2 transition-colors">
 							Official Portal
 						</Link>
 						<Link
-							to="/login-donor"
+							to="/donor/dashboard"
 							className="px-5 py-2.5 text-sm font-semibold bg-green-600 text-white rounded-xl hover:bg-green-700 transition-all shadow-sm shadow-green-200">
 							Donor Portal
 						</Link>

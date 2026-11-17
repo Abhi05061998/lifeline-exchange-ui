@@ -1,23 +1,25 @@
-import React from "react";
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchCamps } from "../api/campsApi";
+import getDateTimeComponents from "./utils/getDateTimeComponents";
 
 const CampaignsSection = () => {
-	const campaigns = [
-		{
-			title: "City Central Blood Donation Camp",
-			date: "October 25, 2026",
-			location: "City Community Hall, Sector 4",
-			time: "09:00 AM - 04:00 PM",
-			organizer: "Lifeline Red Cross Chapter",
-		},
-		{
-			title: "Youth Lifeline Weekend Drive",
-			date: "November 02, 2026",
-			location: "Metro Medical College Grounds",
-			time: "10:00 AM - 03:00 PM",
-			organizer: "Student Welfare Board",
-		},
-	];
-
+	const [campaigns, setCampaigns] = useState([]);
+	const { data: camps } = useQuery({
+		queryKey: ["fetchCamps"],
+		queryFn: () => fetchCamps(),
+		// select: (camps) => {
+		// 	// onSuccess not worked here
+		// 	console.log(camps);
+		// 	return camps;
+		// },
+	});
+	useEffect(() => {
+		if (camps) {
+			const upcomingCamps = camps?.filter((camp) => camp.status === "Upcoming");
+			setCampaigns(upcomingCamps);
+		}
+	}, [camps]);
 	return (
 		<section
 			id="campaigns"
@@ -37,44 +39,40 @@ const CampaignsSection = () => {
 				</div>
 
 				<div className="grid md:grid-cols-2 gap-8">
-					{campaigns.map((camp, index) => (
+					{campaigns.map((camp) => (
 						<div
-							key={index}
+							key={camp._id}
 							className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200/80 grid gap-6 hover:shadow-md transition-all">
 							<div className="flex justify-between items-start gap-4">
 								<div className="grid gap-1">
 									<span className="text-xs font-semibold text-red-600 bg-red-50 px-3 py-1 rounded-full w-fit">
-										{camp.date}
+										{getDateTimeComponents(camp.date)}
 									</span>
 									<h3 className="text-xl font-bold text-slate-900 mt-2">
-										{camp.title}
+										{camp.campName}
 									</h3>
 								</div>
 								<div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600 font-bold">
 									📅
 								</div>
 							</div>
-
 							<div className="grid gap-2 text-sm text-slate-600 border-t border-slate-100 pt-4">
 								<div className="flex items-center gap-2">
 									<span className="font-semibold text-slate-900">
 										Location:
 									</span>{" "}
-									{camp.location}
+									{camp.venue}
 								</div>
-								<div className="flex items-center gap-2">
-									<span className="font-semibold text-slate-900">Timing:</span>{" "}
-									{camp.time}
-								</div>
+
 								<div className="flex items-center gap-2">
 									<span className="font-semibold text-slate-900">
 										Organized By:
 									</span>{" "}
-									{camp.organizer}
+									{camp.organizedBy}
 								</div>
 							</div>
 
-							<button className="w-full py-3 bg-slate-900 text-white font-semibold rounded-xl hover:bg-slate-800 transition-colors text-sm">
+							<button className="cursor-pointer w-full py-3 bg-slate-900 text-white font-semibold rounded-xl hover:bg-slate-800 transition-colors text-sm">
 								Register for Drive
 							</button>
 						</div>
