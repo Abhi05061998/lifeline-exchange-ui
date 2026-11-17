@@ -454,7 +454,7 @@ export default function DonorDashboard() {
 															</p>
 														</td>
 
-														<td className="py-3 sm:py-4 px-2 text-slate-600 text-xs sm:text-sm whitespace-normal break-words">
+														<td className="py-3 sm:py-4 px-2 text-slate-600 text-xs sm:text-sm whitespace-normal wrap-break-word">
 															{displayDate}
 														</td>
 
