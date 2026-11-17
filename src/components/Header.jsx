@@ -15,12 +15,12 @@ const Header = () => {
 					{/* Desktop Navigation */}
 					<nav className="hidden md:flex items-center gap-8">
 						<a
-							href="#how-it-works"
+							href="/#how-it-works"
 							className="text-sm font-medium text-slate-600 hover:text-red-600 transition-colors">
 							How It Works
 						</a>
 						<a
-							href="#campaigns"
+							href="/#campaigns"
 							className="text-sm font-medium text-slate-600 hover:text-red-600 transition-colors">
 							Blood Drives
 						</a>

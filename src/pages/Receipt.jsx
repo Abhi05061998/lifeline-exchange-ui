@@ -92,16 +92,9 @@ const Receipt = () => {
 		});
 	};
 
-<<<<<<< HEAD
-	// const handleDownloadPDF = async (reservedPatientDetails) => {
-	// 	// You will call your html2canvas + jsPDF function here later!
-	// 	await generateReceiptPDF(reservedPatientDetails);
-	// };
-=======
 	const handleDownloadPDF = async () => {
 		await generateReceiptPDF(reservedPatientDetails.patientName);
 	};
->>>>>>> 4d3a38f671d1782d1f8c6454ef6f92c4e25ef63b
 
 	return (
 		<>
@@ -304,21 +297,6 @@ const Receipt = () => {
 						</div>
 					</div>
 
-<<<<<<< HEAD
-					{/* Action Buttons */}
-					<div className="flex flex-col sm:flex-row gap-3">
-						<button
-							// onClick={handleDownloadPDF}
-							className="cursor-pointer flex-1 bg-red-600 hover:bg-red-700 text-white font-medium py-3 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2">
-							📥 Download PDF Receipt
-						</button>
-						<button
-							onClick={() => navigate("/track-status")}
-							className="cursor-pointer flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-3 px-4 rounded-xl transition flex items-center justify-center">
-							Track Status
-						</button>
-					</div>
-=======
 					{/* Action Buttons (Outside receipt-content so they won't be printed in the PDF) */}
 				</div>
 
@@ -334,7 +312,6 @@ const Receipt = () => {
 						className="cursor-pointer flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-3 px-4 rounded-xl transition flex items-center justify-center">
 						Track Status
 					</button>
->>>>>>> 4d3a38f671d1782d1f8c6454ef6f92c4e25ef63b
 				</div>
 			</div>
 			<Footer />

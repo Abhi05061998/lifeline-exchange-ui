@@ -63,9 +63,8 @@ export default function DonorDashboard() {
 	} = useQuery({
 		queryKey: ["donorData"],
 		queryFn: () => fetchDonorProfile(),
-		initialData:
-			passedDonorData ? { donorProfile: passedDonorData } : undefined,
-		staleTime: 1000 * 60 * 5,
+		refetchOnMount: "always",
+		staleTime: 0, // Set to 0 so it always checks the server on fresh loads/mounts
 	});
 	const { data: historyData, isLoading: isGettingHistory } = useQuery({
 		queryKey: ["donorHistory"],
@@ -86,15 +85,16 @@ export default function DonorDashboard() {
 		if (justLoggedIn) {
 			toast.success("Welcome! Logged in successfully.");
 			// Clear location state using React Router replace so it doesn't persist on F5 refresh
+			refetch();
 			navigate(location.pathname, { replace: true, state: {} });
 		}
-	}, [justLoggedIn]);
+	}, [justLoggedIn, refetch, navigate, location.pathname]);
 
 	// 3. Mutation for updating donor profile
 	const { mutateAsync: updateProfile, isPending: isUpdating } = useMutation({
 		mutationFn: () => donorUpdateProfile(formData),
 		onSuccess: () => {
-			queryClient.invalidateQueries(["donorData"]);
+			queryClient.invalidateQueries({ queryKey: ["donorData"] });
 			queryClient.invalidateQueries({ queryKey: ["donorHistory"] });
 			queryClient.invalidateQueries({ queryKey: ["donorStats"] });
 			setIsModalOpen(false);
@@ -361,7 +361,6 @@ export default function DonorDashboard() {
 								</div>
 							:	<div className="w-full max-w-full overflow-x-auto rounded-xl border border-slate-100 pb-1">
 									<table className="w-full table-fixed text-left border-collapse">
-										{" "}
 										<thead>
 											<tr className="text-xs font-semibold text-black uppercase tracking-wider">
 												<th className="pb-3 px-2 w-[50%] underline underline-offset-2">
