@@ -4,7 +4,7 @@ import Header from "../components/Header.jsx";
 import Footer from "../components/Footer.jsx";
 import AppLogo from "../components/ui/AppLogo.jsx"; // Adjust path to your AppLogo component
 import { fetchBloodBankById } from "../api/bloodBankApi.js";
-
+import { generateReceiptPDF } from "../components/utils/receiptPdf.js";
 const Receipt = () => {
 	const location = useLocation();
 	const navigate = useNavigate();
