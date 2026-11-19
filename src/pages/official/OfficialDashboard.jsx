@@ -12,6 +12,7 @@ import {
 	Phone,
 	Search,
 } from "lucide-react";
+import AppLogo from "../../components/ui/AppLogo";
 
 export default function OfficialDashboard() {
 	const [activeTab, setActiveTab] = useState("bloodBanks");
@@ -19,20 +20,17 @@ export default function OfficialDashboard() {
 	return (
 		<div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
 			{/* Sidebar Navigation */}
-			<aside className="w-full md:w-64 bg-white border-r border-slate-200 flex flex-col justify-between p-6">
+			<aside className="w-full md:w-64 bg-white border-r border-slate-200 flex flex-col justify-between p-4">
 				<div className="space-y-6">
 					{/* Brand Header */}
-					<div className="flex items-center gap-2">
-						<div className="bg-rose-600 p-2 rounded-xl text-white">
-							<Droplet className="h-6 w-6" />
-						</div>
-						<div>
-							<h1 className="font-bold text-slate-900">Lifeline Exchange</h1>
+
+					<AppLogo />
+
+					{/* <div>
 							<p className="text-xs text-rose-600 font-medium">
 								Official Admin Portal
 							</p>
-						</div>
-					</div>
+						</div> */}
 
 					{/* Nav Links */}
 					<nav className="space-y-1">

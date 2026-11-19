@@ -6,8 +6,8 @@ const AppLogo = () => {
 	return (
 		<Link
 			to="/"
-			className="flex items-center gap-3">
-			<div className="bg-white p-2.5 rounded-xl font-bold text-lg shadow-sm flex items-center justify-center">
+			className="flex items-center gap-1">
+			<div className="bg-white p-2.5 rounded-xl shadow-sm flex items-center justify-center shrink-0">
 				<img
 					className="w-5 h-5"
 					src="/assets/images/app-logo.png"
