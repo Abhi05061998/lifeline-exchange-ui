@@ -162,7 +162,7 @@ export default function OfficialDashboard() {
 
 					{/* Table Container */}
 					<div className="w-full overflow-x-auto rounded-xl border border-slate-100">
-						<table className="w-full text-left border-collapse min-w-[700px]">
+						<table className="w-full text-left border-collapse min-w-175">
 							<thead>
 								<tr className="text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/75">
 									<th className="py-3 px-4">Blood Bank Name</th>
