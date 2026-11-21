@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { ToastContainer, toast, Bounce } from "react-toastify";
 import {
 	Building2,
 	Plus,
@@ -10,50 +12,22 @@ import {
 	Trash2,
 	X,
 } from "lucide-react";
-
-const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
-
-const INITIAL_STOCK = {
-	"A+": 15,
-	"A-": 4,
-	"B+": 20,
-	"B-": 3,
-	"O+": 25,
-	"O-": 2,
-	"AB+": 12,
-	"AB-": 6,
-};
+import { fetchAllBloodBanks } from "../../api/bloodBankApi";
 
 export default function BloodBanksTab() {
-	const [bloodBanks, setBloodBanks] = useState([
-		{
-			_id: "bb1",
-			name: "Central City Blood Bank",
-			licenseNumber: "LIC-WB-2026-991",
-			city: "Kolkata",
-			address: "14 AJC Bose Road, Kolkata",
-			phone: "9831000001",
-			stock: { ...INITIAL_STOCK },
-		},
-		{
-			_id: "bb2",
-			name: "Salt Lake Regional Blood Center",
-			licenseNumber: "LIC-WB-2026-412",
-			city: "Bidhannagar",
-			address: "Sector V, Salt Lake, Kolkata",
-			phone: "9831000002",
-			stock: {
-				"A+": 22,
-				"A-": 6,
-				"B+": 18,
-				"B-": 5,
-				"O+": 30,
-				"O-": 4,
-				"AB+": 14,
-				"AB-": 8,
-			},
-		},
-	]);
+	const {
+		data: AllBloodBanks,
+		isLoading: gettingBloodBanks,
+		refetch,
+	} = useQuery({
+		queryKey: ["BloodBanks"],
+		queryFn: fetchAllBloodBanks,
+	});
+	if (AllBloodBanks) console.log(AllBloodBanks);
+	const [bloodBanks, setBloodBanks] = useState([]);
+	useEffect(() => {
+		setBloodBanks(AllBloodBanks);
+	}, [AllBloodBanks]);
 
 	const [searchQuery, setSearchQuery] = useState("");
 	const [isFormOpen, setIsFormOpen] = useState(false);
@@ -65,10 +39,13 @@ export default function BloodBanksTab() {
 		licenseNumber: "",
 		city: "",
 		address: "",
-		phone: "",
+		state: "",
+		contactNumber: "",
+		mapLocation: "",
+		inventory: "",
 	});
 
-	const filteredBanks = bloodBanks.filter(
+	const filteredBanks = bloodBanks?.filter(
 		(bank) =>
 			bank.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
 			bank.licenseNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -82,7 +59,10 @@ export default function BloodBanksTab() {
 			licenseNumber: "",
 			city: "",
 			address: "",
-			phone: "",
+			state: "",
+			contactNumber: "",
+			mapLocation: "",
+			inventory: "",
 		});
 		setIsFormOpen(true);
 	};
@@ -94,7 +74,10 @@ export default function BloodBanksTab() {
 			licenseNumber: bank.licenseNumber,
 			city: bank.city,
 			address: bank.address,
-			phone: bank.phone,
+			state: bank.state,
+			contactNumber: bank.contactNumber,
+			mapLocation: bank.mapLocation,
+			inventory: bank.inventory,
 		});
 		setIsFormOpen(true);
 	};
@@ -189,12 +172,12 @@ export default function BloodBanksTab() {
 									<th className="py-3 px-4">Facility &amp; License</th>
 									<th className="py-3 px-4">Location</th>
 									<th className="py-3 px-4">Contact</th>
-									<th className="py-3 px-4">Total Units</th>
+									<th className="py-3 px-4">Blood Group Inventory</th>
 									<th className="py-3 px-4 text-right">Actions</th>
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-slate-100 text-sm">
-								{filteredBanks.length === 0 ?
+								{filteredBanks?.length === 0 ?
 									<tr>
 										<td
 											colSpan="5"
@@ -202,12 +185,7 @@ export default function BloodBanksTab() {
 											No blood banks found matching your search.
 										</td>
 									</tr>
-								:	filteredBanks.map((bank) => {
-										const totalUnits = Object.values(bank.stock).reduce(
-											(sum, n) => sum + n,
-											0,
-										);
-
+								:	filteredBanks?.map((bank) => {
 										return (
 											<tr
 												key={bank._id}
@@ -235,23 +213,37 @@ export default function BloodBanksTab() {
 												</td>
 												<td className="py-4 px-4">
 													<a
-														href={`tel:${bank.phone}`}
+														href={`tel:${bank.contactNumber}`}
 														className="inline-flex items-center gap-1.5 text-rose-600 font-medium hover:underline">
 														<Phone className="h-3.5 w-3.5" />
-														{bank.phone}
+														{bank.contactNumber}
 													</a>
 												</td>
 												<td className="py-4 px-4">
-													<span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-														<Droplet className="h-3 w-3" />
-														{totalUnits} Units
-													</span>
+													<div className="flex flex-wrap gap-1.5 max-w-xs">
+														{Object.entries(bank.inventory).map(
+															([bloodGroup, units]) => (
+																<div
+																	key={bloodGroup}
+																	className={`text-[10px] p-1 rounded text-center font-medium ${
+																		units > 0 ?
+																			"bg-red-50 text-red-700 border border-red-200"
+																		:	"bg-gray-100 text-gray-400"
+																	}`}>
+																	<div>{bloodGroup}</div>
+																	<div className="font-bold">
+																		{units} {units > 1 ? "Units" : "Unit"}
+																	</div>
+																</div>
+															),
+														)}
+													</div>
 												</td>
-												<td className="py-4 px-4 text-right whitespace-nowrap space-x-2">
+												<td className="py-4 px-4 text-right space-x-2">
 													<button
 														onClick={() => setStockModalBank({ ...bank })}
-														className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg transition-colors">
-														<Droplet className="h-3.5 w-3.5" />
+														className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg transition-colors">
+														<Droplet className="h-3.5 w-3.5 fill-rose-600 text-red-600" />
 														Stocks
 													</button>
 													<button
@@ -335,35 +327,22 @@ export default function BloodBanksTab() {
 									</div>
 									<div>
 										<label className="block text-xs font-semibold text-slate-700 mb-1">
-											Contact Phone
+											Contact Number
 										</label>
 										<input
 											required
 											type="tel"
-											value={formData.phone}
-											onChange={(e) =>
-												setFormData({ ...formData, phone: e.target.value })
-											}
+											value={formData.contactNumber}
+											onChange={(e) => {
+												const onlyDigits = e.target.value.replace(/\D/g, "");
+												setFormData({ ...formData, contactNumber: onlyDigits });
+											}}
+											maxLength={10}
+											minLength={10}
 											placeholder="9831000000"
 											className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
 										/>
 									</div>
-								</div>
-
-								<div>
-									<label className="block text-xs font-semibold text-slate-700 mb-1">
-										City / District
-									</label>
-									<input
-										required
-										type="text"
-										value={formData.city}
-										onChange={(e) =>
-											setFormData({ ...formData, city: e.target.value })
-										}
-										placeholder="Kolkata"
-										className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
-									/>
 								</div>
 
 								<div>
@@ -378,6 +357,56 @@ export default function BloodBanksTab() {
 											setFormData({ ...formData, address: e.target.value })
 										}
 										placeholder="Street, Landmark, PIN"
+										className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+									/>
+								</div>
+								<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+									<div>
+										<label className="block text-xs font-semibold text-slate-700 mb-1">
+											City
+										</label>
+										<input
+											required
+											type="text"
+											value={formData.city}
+											onChange={(e) =>
+												setFormData({
+													...formData,
+													city: e.target.value,
+												})
+											}
+											placeholder="Kolkata"
+											className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+										/>
+									</div>
+									<div>
+										<label className="block text-xs font-semibold text-slate-700 mb-1">
+											State
+										</label>
+										<input
+											required
+											type="text"
+											value={formData.state}
+											onChange={(e) => {
+												setFormData({ ...formData, state: e.target.value });
+											}}
+											placeholder="West Bengal"
+											className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+										/>
+									</div>
+								</div>
+								<div>
+									<label className="block text-xs font-semibold text-slate-700 mb-1">
+										Map Location
+									</label>
+									<input
+										required
+										type="text"
+										value={formData.mapLocation}
+										onChange={(e) =>
+											setFormData({ ...formData, mapLocation: e.target.value })
+										}
+										placeholder="https://maps.app.goo.gl/xxxxxxxxxxxx"
 										className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
 									/>
 								</div>
@@ -421,22 +450,27 @@ export default function BloodBanksTab() {
 							</div>
 
 							<div className="grid grid-cols-2 gap-3">
-								{BLOOD_GROUPS.map((group) => (
-									<div
-										key={group}
-										className="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/50">
-										<span className="font-bold text-sm text-rose-700 bg-rose-100 px-2.5 py-1 rounded-lg">
-											{group}
-										</span>
-										<input
-											type="number"
-											min="0"
-											value={stockModalBank.stock[group] ?? 0}
-											onChange={(e) => handleStockChange(group, e.target.value)}
-											className="w-20 px-2.5 py-1.5 text-right font-semibold text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500"
-										/>
-									</div>
-								))}
+								{AllBloodBanks.map((bank) =>
+									Object.entries(bank.inventory).map(([bloodGroup, units]) => (
+										<div
+											key={`${bank._id}-${bloodGroup}`}
+											className="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/50">
+											<span className="font-bold text-sm text-rose-700 bg-rose-100 px-2.5 py-1 rounded-lg">
+												{bloodGroup}
+											</span>
+
+											<input
+												type="number"
+												min="0"
+												value={stockModalBank.stock[bloodGroup] ?? 0}
+												onChange={(e) =>
+													handleStockChange(bloodGroup, e.target.value)
+												}
+												className="w-20 px-2.5 py-1.5 text-right font-semibold text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500"
+											/>
+										</div>
+									)),
+								)}
 							</div>
 
 							<div className="flex justify-end gap-3 pt-2">

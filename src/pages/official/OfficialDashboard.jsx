@@ -14,11 +14,11 @@ import {
 } from "lucide-react";
 import AppLogo from "../../components/ui/AppLogo";
 import Footer from "../../components/Footer";
-import DashboardOverview from "../../components/dashboard/DashboardOverview";
-import BloodBanksTab from "../../components/dashboard/BloodBanksTab";
-import CampsEventsTab from "../../components/dashboard/CampsEventsTab";
-import DonorDirectoryTab from "../../components/dashboard/DonorDirectoryTab";
-import OfficialDirectoryTab from "../../components/dashboard/OfficialDirectoryTab";
+import DashboardOverview from "../../components/officialDashboardComponents/DashboardOverview";
+import BloodBanksTab from "../../components/officialDashboardComponents/BloodBanksTab";
+import CampsEventsTab from "../../components/officialDashboardComponents/CampsEventsTab";
+import DonorDirectoryTab from "../../components/officialDashboardComponents/DonorDirectoryTab";
+import OfficialDirectoryTab from "../../components/officialDashboardComponents/OfficialDirectoryTab";
 export default function OfficialDashboard() {
 	const [activeTab, setActiveTab] = useState("overview");
 	const isAdmin = true;

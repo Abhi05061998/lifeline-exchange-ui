@@ -65,7 +65,7 @@ const EmergencyBooking = () => {
 			},
 		});
 
-	// 1. Calculate max unit limit safely
+	// 3. Calculate max unit limit safely
 	const maxUnit = (bBankId, bGroup) => {
 		const selectedBloodBank = bloodBanks?.find((bank) => bank._id === bBankId);
 		return selectedBloodBank && selectedBloodBank.inventory && bGroup ?
