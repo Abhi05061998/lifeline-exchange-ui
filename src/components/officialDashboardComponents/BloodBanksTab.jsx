@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { SyncLoader } from "react-spinners";
 import { ToastContainer, toast, Bounce } from "react-toastify";
 import {
@@ -16,40 +16,38 @@ import {
 	createBloodBank,
 	fetchAllBloodBanks,
 	deleteBloodBank,
+	updateBloodBank,
 } from "../../api/bloodBankApi";
 
-const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
-
-const createEmptyInventory = () => ({
-	"A+": 0,
-	"A-": 0,
-	"B+": 0,
-	"B-": 0,
-	"O+": 0,
-	"O-": 0,
-	"AB+": 0,
-	"AB-": 0,
-});
-
-const createEmptyFormData = () => ({
-	name: "",
-	licenseNumber: "",
-	city: "",
-	address: "",
-	state: "",
-	contactNumber: "",
-	mapLocation: "",
-	inventory: createEmptyInventory(),
-});
-
 export default function BloodBanksTab() {
+	const queryClient = useQueryClient();
+	const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
+
+	const createEmptyInventory = () => ({
+		"A+": 0,
+		"A-": 0,
+		"B+": 0,
+		"B-": 0,
+		"O+": 0,
+		"O-": 0,
+		"AB+": 0,
+		"AB-": 0,
+	});
+
+	const createEmptyFormData = () => ({
+		name: "",
+		licenseNumber: "",
+		city: "",
+		address: "",
+		state: "",
+		contactNumber: "",
+		mapLocation: "",
+		inventory: createEmptyInventory(),
+	});
+
 	const [formData, setFormData] = useState(createEmptyFormData);
 
-	const {
-		data: AllBloodBanks,
-		isLoading: gettingBloodBanks,
-		refetch,
-	} = useQuery({
+	const { data: AllBloodBanks, isLoading: gettingBloodBanks } = useQuery({
 		queryKey: ["BloodBanks"],
 		queryFn: fetchAllBloodBanks,
 	});
@@ -57,13 +55,13 @@ export default function BloodBanksTab() {
 	const { mutateAsync: CreateBloodBank, isPending } = useMutation({
 		mutationFn: (payload) => createBloodBank(payload),
 		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: ["BloodBanks"] });
 			toast.success("Blood Bank created successfully!", {
 				position: "top-right",
 				autoClose: 3000,
 				theme: "light",
 				transition: Bounce,
 			});
-			refetch();
 		},
 		onError: (err) => {
 			console.error("Blood Bank creation Failed:", err);
@@ -78,17 +76,38 @@ export default function BloodBanksTab() {
 	const { mutateAsync: DeleteBloodBank, isPending: isDeleting } = useMutation({
 		mutationFn: (id) => deleteBloodBank(id),
 		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: ["BloodBanks"] });
 			toast.success("Blood Bank deleted successfully!", {
 				position: "top-right",
 				autoClose: 3000,
 				theme: "light",
 				transition: Bounce,
 			});
-			refetch();
 		},
 		onError: (err) => {
 			console.error("Blood Bank deletion Failed:", err);
 			toast.error("Failed to delete Blood Bank.", {
+				position: "top-right",
+				autoClose: 4000,
+				theme: "light",
+				transition: Bounce,
+			});
+		},
+	});
+	const { mutateAsync: UpdateBloodBank, isPending: isUpdating } = useMutation({
+		mutationFn: ({ id, payload }) => updateBloodBank(id, payload),
+		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: ["BloodBanks"] });
+			toast.success("Blood Bank updated successfully!", {
+				position: "top-right",
+				autoClose: 3000,
+				theme: "light",
+				transition: Bounce,
+			});
+		},
+		onError: (err) => {
+			console.error("Blood Bank Updation Failed:", err);
+			toast.error("Failed to update Blood Bank.", {
 				position: "top-right",
 				autoClose: 4000,
 				theme: "light",
@@ -173,9 +192,10 @@ export default function BloodBanksTab() {
 		};
 
 		if (editingBank) {
-			setBloodBanks((prev) =>
-				prev.map((b) => (b._id === editingBank._id ? { ...b, ...payload } : b)),
-			);
+			await UpdateBloodBank({
+				id: editingBank._id,
+				payload: payload,
+			});
 			setIsFormOpen(false);
 			setEditingBank(null);
 			return;
@@ -245,16 +265,118 @@ export default function BloodBanksTab() {
 				</div>
 
 				{/* Blood Banks Table */}
-				<div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm min-w-0">
-					<div className="w-full overflow-x-auto rounded-xl border border-slate-100">
-						<table className="w-full text-left border-collapse min-w-180">
+				<div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm min-w-0">
+					{/* Mobile Stacked Cards */}
+					<div className="space-y-4 md:hidden">
+						{gettingBloodBanks ?
+							<div className="py-8 text-center text-sm text-slate-400">
+								Loading blood banks...
+							</div>
+						: filteredBanks.length === 0 ?
+							<div className="py-8 text-center text-sm text-slate-400">
+								No blood banks found matching your search.
+							</div>
+						:	filteredBanks.map((bank) => {
+								const bankInventory = {
+									...createEmptyInventory(),
+									...(bank.inventory || {}),
+								};
+
+								return (
+									<div
+										key={`mobile-${bank._id}`}
+										className="rounded-xl border border-slate-200 p-4 space-y-3.5 bg-slate-50/40">
+										<div className="flex items-start justify-between gap-3">
+											<div className="min-w-0">
+												<p className="font-semibold text-slate-900 wrap-break-word">
+													{bank.name}
+												</p>
+												<p className="text-xs font-mono text-slate-500">
+													{bank.licenseNumber}
+												</p>
+											</div>
+											<div className="flex items-center gap-2 shrink-0">
+												<button
+													type="button"
+													onClick={() => openEditModal(bank)}
+													className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition-colors">
+													<Pencil className="h-3.5 w-3.5" />
+													Edit
+												</button>
+												<button
+													type="button"
+													disabled={isDeleting}
+													onClick={() => handleDeleteBank(bank._id)}
+													aria-label={`Delete ${bank.name}`}
+													className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition-colors">
+													<Trash2 className="h-3.5 w-3.5" />
+												</button>
+											</div>
+										</div>
+
+										<div className="space-y-1.5 text-sm text-slate-600">
+											<div className="flex items-start gap-1.5">
+												<MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
+												<div className="min-w-0">
+													<p className="font-medium text-slate-800">
+														{bank.city}
+														{bank.state ? `, ${bank.state}` : ""}
+													</p>
+													<p className="text-xs text-slate-500 wrap-break-word">
+														{bank.address}
+													</p>
+												</div>
+											</div>
+											<a
+												href={`tel:${bank.contactNumber}`}
+												className="inline-flex items-center gap-1.5 text-rose-600 font-medium hover:underline">
+												<Phone className="h-3.5 w-3.5" />
+												{bank.contactNumber}
+											</a>
+										</div>
+
+										<div className="pt-2 border-t border-slate-200/70">
+											<p className="text-xs font-semibold text-slate-500 mb-2">
+												Blood Group Inventory
+											</p>
+											<div className="grid grid-cols-4 gap-1.5">
+												{Object.entries(bankInventory).map(
+													([bloodGroup, units]) => {
+														const count = Number(units) || 0;
+														return (
+															<div
+																key={bloodGroup}
+																className={`text-[10px] p-1 rounded text-center font-medium ${
+																	count > 0 ?
+																		"bg-red-50 text-red-700 border border-red-200"
+																	:	"bg-gray-100 text-gray-400"
+																}`}>
+																<div>{bloodGroup}</div>
+																<div className="font-bold">
+																	{count} {count > 1 ? "Units" : "Unit"}
+																</div>
+															</div>
+														);
+													},
+												)}
+											</div>
+										</div>
+									</div>
+								);
+							})
+						}
+					</div>
+
+					{/* Desktop Fixed Table */}
+					<div className="hidden md:block w-full max-w-full overflow-x-auto rounded-xl border border-slate-100">
+						<table className="w-full text-left table-fixed border-collapse min-w-180">
 							<thead>
 								<tr className="text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/75">
-									<th className="py-3 px-4">Facility &amp; License</th>
-									<th className="py-3 px-4">Location</th>
-									<th className="py-3 px-4">Contact</th>
-									<th className="py-3 px-4">Blood Group Inventory</th>
-									<th className="py-3 px-4 text-right">Actions</th>
+									<th className="py-3 px-4 w-[22%]">Facility &amp; License</th>
+									<th className="py-3 px-4 w-[22%]">Location</th>
+									<th className="py-3 px-4 w-[15%]">Contact</th>
+									<th className="py-3 px-4 w-[27%]">Blood Group Inventory</th>
+									<th className="py-3 px-4 w-[14%] text-right">Actions</th>
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-slate-100 text-sm">
@@ -282,9 +404,9 @@ export default function BloodBanksTab() {
 
 										return (
 											<tr
-												key={bank._id}
+												key={`desktop-${bank._id}`}
 												className="hover:bg-slate-50/50 transition-colors">
-												<td className="py-4 px-4 space-y-1">
+												<td className="py-4 px-4 space-y-1 wrap-break-word">
 													<p className="font-semibold text-slate-900">
 														{bank.name}
 													</p>
@@ -292,10 +414,10 @@ export default function BloodBanksTab() {
 														{bank.licenseNumber}
 													</p>
 												</td>
-												<td className="py-4 px-4 text-slate-600">
+												<td className="py-4 px-4 text-slate-600 wrap-break-word">
 													<div className="flex items-start gap-1.5">
 														<MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
-														<div>
+														<div className="min-w-0">
 															<p className="font-medium text-slate-800">
 																{bank.city}
 																{bank.state ? `, ${bank.state}` : ""}
@@ -310,8 +432,10 @@ export default function BloodBanksTab() {
 													<a
 														href={`tel:${bank.contactNumber}`}
 														className="inline-flex items-center gap-1.5 text-rose-600 font-medium hover:underline">
-														<Phone className="h-3.5 w-3.5" />
-														{bank.contactNumber}
+														<Phone className="h-3.5 w-3.5 shrink-0" />
+														<span className="truncate">
+															{bank.contactNumber}
+														</span>
 													</a>
 												</td>
 												<td className="py-4 px-4">
@@ -455,11 +579,11 @@ export default function BloodBanksTab() {
 										</span>
 									</div>
 
-									<div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+									<div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
 										{BLOOD_GROUPS.map((bloodGroup) => (
 											<div
 												key={bloodGroup}
-												className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/60">
+												className="min-w-0 flex items-center justify-between gap-1.5 p-2 rounded-xl border border-slate-200 bg-slate-50/60">
 												<span className="text-xs font-bold text-rose-700 bg-rose-100 px-2 py-1 rounded-md shrink-0">
 													{bloodGroup}
 												</span>
@@ -471,7 +595,7 @@ export default function BloodBanksTab() {
 													onChange={(e) =>
 														handleInventoryChange(bloodGroup, e.target.value)
 													}
-													className="w-16 px-2 py-1 text-right text-sm font-semibold text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500"
+													className="w-full min-w-0 max-w-14 sm:max-w-16 px-2 py-1 text-right text-sm font-semibold text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500"
 												/>
 											</div>
 										))}
@@ -557,7 +681,7 @@ export default function BloodBanksTab() {
 										type="submit"
 										disabled={isPending}
 										className="cursor-pointer px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white">
-										{isPending ?
+										{isPending || isUpdating ?
 											<SyncLoader
 												color="white"
 												size={8}

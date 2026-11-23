@@ -7,10 +7,6 @@ import {
 	Users,
 	ShieldCheck,
 	LogOut,
-	Plus,
-	MapPin,
-	Phone,
-	Search,
 } from "lucide-react";
 import AppLogo from "../../components/ui/AppLogo";
 import Footer from "../../components/Footer";

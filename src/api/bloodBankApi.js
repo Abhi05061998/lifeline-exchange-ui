@@ -32,3 +32,14 @@ export const deleteBloodBank = async (id) => {
 		console.error(error);
 	}
 };
+export const updateBloodBank = async (id, updatedData) => {
+	try {
+		const response = await api.put(
+			`officials/updateBloodBank/${id}`,
+			updatedData,
+		);
+		return response.data;
+	} catch (error) {
+		console.error(error);
+	}
+};
