@@ -9,6 +9,7 @@ import {
 	Clock,
 	Plus,
 } from "lucide-react";
+import { ToastContainer, toast, Bounce } from "react-toastify";
 
 export default function DashboardOverview(
 	{
@@ -85,6 +86,7 @@ export default function DashboardOverview(
 
 	return (
 		<>
+			<ToastContainer />
 			<header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
 				<div>
 					<h2 className="text-2xl font-bold text-slate-900 capitalize">

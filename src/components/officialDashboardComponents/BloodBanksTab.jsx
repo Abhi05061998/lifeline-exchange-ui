@@ -52,7 +52,12 @@ export default function BloodBanksTab() {
 		queryFn: fetchAllBloodBanks,
 	});
 
-	const { mutateAsync: CreateBloodBank, isPending } = useMutation({
+	const {
+		mutateAsync: CreateBloodBank,
+		isPending,
+		isError,
+		error,
+	} = useMutation({
 		mutationFn: (payload) => createBloodBank(payload),
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ["BloodBanks"] });
@@ -94,11 +99,16 @@ export default function BloodBanksTab() {
 			});
 		},
 	});
-	const { mutateAsync: UpdateBloodBank, isPending: isUpdating } = useMutation({
+	const {
+		mutateAsync: UpdateBloodBank,
+		isPending: isUpdating,
+		isError: isUpdateError,
+		error: updateError,
+	} = useMutation({
 		mutationFn: ({ id, payload }) => updateBloodBank(id, payload),
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ["BloodBanks"] });
-			toast.success("Blood Bank updated successfully!", {
+			toast.success("Blood Bank is updated successfully!", {
 				position: "top-right",
 				autoClose: 3000,
 				theme: "light",
@@ -240,7 +250,6 @@ export default function BloodBanksTab() {
 					</p>
 				</div>
 			</header>
-
 			<div className="space-y-6">
 				{/* Action & Search Header */}
 				<div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4">
@@ -510,6 +519,22 @@ export default function BloodBanksTab() {
 							<form
 								onSubmit={handleSaveBank}
 								className="space-y-4">
+								{isError && (
+									<div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+										⚠️{" "}
+										{error?.response?.data?.message ||
+											error?.message ||
+											"Something went wrong. Please try again."}
+									</div>
+								)}
+								{isUpdateError && (
+									<div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+										⚠️{" "}
+										{updateError?.response?.data?.message ||
+											updateError?.message ||
+											"Something went wrong. Please try again."}
+									</div>
+								)}
 								<div>
 									<label className="block text-xs font-semibold text-slate-700 mb-1">
 										Blood Bank Name

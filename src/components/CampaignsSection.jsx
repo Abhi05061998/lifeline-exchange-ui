@@ -8,11 +8,6 @@ const CampaignsSection = () => {
 	const { data: camps } = useQuery({
 		queryKey: ["fetchCamps"],
 		queryFn: () => fetchCamps(),
-		// select: (camps) => {
-		// 	// onSuccess not worked here
-		// 	console.log(camps);
-		// 	return camps;
-		// },
 	});
 	useEffect(() => {
 		if (camps) {

@@ -10,7 +10,6 @@ export default function NewRequestModal({ isOpen, onClose, onSubmitSuccess }) {
 		queryKey: ["Camps"],
 		queryFn: () => fetchCamps(),
 	});
-
 	const [upcomingOrOngoingCamps, setUpcomingOrOngoingCamps] = useState([]);
 	const [campId, setCampId] = useState("");
 	useEffect(() => {

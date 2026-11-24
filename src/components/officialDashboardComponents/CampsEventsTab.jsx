@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { SyncLoader } from "react-spinners";
+import { ToastContainer, toast, Bounce } from "react-toastify";
 import {
 	Calendar,
 	Plus,
@@ -7,39 +10,57 @@ import {
 	Building2,
 	Users,
 	X,
+	Pencil,
+	Trash2,
 } from "lucide-react";
-
-const STATUS_OPTIONS = ["All", "Upcoming", "Ongoing", "Completed", "Cancelled"];
+import { fetchCamps, updateCampById } from "../../api/campsApi";
 
 export default function CampsEventsTab() {
-	const [camps, setCamps] = useState([
-		{
-			_id: "c1",
-			title: "Maniktala Community Blood Drive",
-			bloodBankName: "Central City Blood Bank",
-			city: "Kolkata",
-			location: "Maniktala Civic Hall",
-			date: "2026-11-28",
-			organizerPhone: "9831000011",
-			registeredCount: 34,
-			status: "Upcoming",
+	const queryClient = useQueryClient();
+	const { data: Camps, isLoading } = useQuery({
+		queryKey: ["Camps"],
+		queryFn: fetchCamps,
+	});
+	const {
+		mutateAsync: updateStatus,
+		isPending: isUpdatingStatus,
+		isError,
+		error,
+	} = useMutation({
+		mutationFn: ({ id, payload }) => updateCampById(id, payload),
+		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: ["Camps"] });
+			toast.success("Camp is updated successfully!", {
+				position: "top-right",
+				autoClose: 3000,
+				theme: "light",
+				transition: Bounce,
+			});
 		},
-		{
-			_id: "c2",
-			title: "Salt Lake IT Park Donation Camp",
-			bloodBankName: "Salt Lake Regional Blood Center",
-			city: "Bidhannagar",
-			location: "Sector V Tech Hub",
-			date: "2026-11-20",
-			organizerPhone: "9831000022",
-			registeredCount: 52,
-			status: "Ongoing",
+		onError: (err) => {
+			console.error("Camp Updation Failed:", err);
+			toast.error("Failed to update Camp.", {
+				position: "top-right",
+				autoClose: 4000,
+				theme: "light",
+				transition: Bounce,
+			});
 		},
-	]);
-
+	});
+	if (Camps) console.log(Camps);
+	const STATUS_OPTIONS = [
+		"All",
+		"Upcoming",
+		"Ongoing",
+		"Completed",
+		"Cancelled",
+	];
+	const [camps, setCamps] = useState();
+	useEffect(() => {
+		setCamps(Camps);
+	}, [Camps]);
 	const [statusFilter, setStatusFilter] = useState("All");
 	const [isCreateOpen, setIsCreateOpen] = useState(false);
-
 	const [newCamp, setNewCamp] = useState({
 		title: "",
 		bloodBankName: "Central City Blood Bank",
@@ -54,7 +75,7 @@ export default function CampsEventsTab() {
 		Upcoming: "bg-blue-50 text-blue-700 border-blue-200",
 		Ongoing: "bg-amber-50 text-amber-700 border-amber-200",
 		Completed: "bg-emerald-50 text-emerald-700 border-emerald-200",
-		Cancelled: "bg-slate-100 text-slate-600 border-slate-200",
+		Cancelled: "bg-red-100 text-red-600 border-red-200",
 	};
 
 	const filteredCamps =
@@ -90,6 +111,7 @@ export default function CampsEventsTab() {
 
 	return (
 		<>
+			<ToastContainer />
 			<header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
 				<div>
 					<h2 className="text-2xl font-bold text-slate-900 capitalize">
@@ -133,14 +155,14 @@ export default function CampsEventsTab() {
 							<thead>
 								<tr className="text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/75">
 									<th className="py-3 px-4">Camp &amp; Venue</th>
-									<th className="py-3 px-4">Hosting Blood Bank</th>
+									<th className="py-3 px-4">Organized By</th>
 									<th className="py-3 px-4">Date &amp; Contact</th>
 									<th className="py-3 px-4">Donors</th>
 									<th className="py-3 px-4">Lifecycle Status</th>
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-slate-100 text-sm">
-								{filteredCamps.length === 0 ?
+								{filteredCamps?.length === 0 ?
 									<tr>
 										<td
 											colSpan="5"
@@ -148,26 +170,24 @@ export default function CampsEventsTab() {
 											No camps found under "{statusFilter}".
 										</td>
 									</tr>
-								:	filteredCamps.map((camp) => (
+								:	filteredCamps?.map((camp) => (
 										<tr
 											key={camp._id}
 											className="hover:bg-slate-50/50 transition-colors">
 											<td className="py-4 px-4 space-y-1">
 												<p className="font-semibold text-slate-900">
-													{camp.title}
+													{camp.campName}
 												</p>
 												<div className="flex items-center gap-1 text-xs text-slate-500">
 													<MapPin className="h-3 w-3 shrink-0 text-slate-400" />
-													<span>
-														{camp.location}, {camp.city}
-													</span>
+													<span>{camp.venue}</span>
 												</div>
 											</td>
 
 											<td className="py-4 px-4 text-slate-700">
 												<div className="flex items-center gap-1.5 text-xs font-medium">
 													<Building2 className="h-3.5 w-3.5 text-rose-500 shrink-0" />
-													<span>{camp.bloodBankName}</span>
+													<span>{camp.organizedBy}</span>
 												</div>
 											</td>
 
@@ -177,13 +197,14 @@ export default function CampsEventsTab() {
 														day: "numeric",
 														month: "short",
 														year: "numeric",
+														day: "2-digit",
 													})}
 												</p>
 												<a
 													href={`tel:${camp.organizerPhone}`}
 													className="inline-flex items-center gap-1 text-xs text-rose-600 hover:underline">
 													<Phone className="h-3 w-3" />
-													{camp.organizerPhone}
+													{camp.organizerContactNumber}
 												</a>
 											</td>
 
@@ -195,20 +216,49 @@ export default function CampsEventsTab() {
 											</td>
 
 											<td className="py-4 px-4 whitespace-nowrap">
-												<select
+												<button
+													className={`cursor-pointer px-3 py-1.5 rounded-full text-xs font-semibold border focus:outline-none ${
+														statusStyles[camp.status] ||
+														"bg-slate-100 text-slate-700 border-slate-200"
+													}`}>
+													{camp.status}
+												</button>
+												{/* <select
 													value={camp.status}
+													disabled={["Cancelled", "Completed"].includes(
+														camp.status,
+													)}
 													onChange={(e) =>
 														handleStatusChange(camp._id, e.target.value)
 													}
 													className={`cursor-pointer px-3 py-1.5 rounded-full text-xs font-semibold border focus:outline-none ${
 														statusStyles[camp.status] ||
 														"bg-slate-100 text-slate-700 border-slate-200"
-													}`}>
+													} ${["Cancelled", "Completed"].includes(camp.status) ? "appearance-none" : ""}`}>
 													<option value="Upcoming">Upcoming</option>
 													<option value="Ongoing">Ongoing</option>
 													<option value="Completed">Completed</option>
 													<option value="Cancelled">Cancelled</option>
-												</select>
+												</select> */}
+											</td>
+											<td className="py-4 px-4 text-right space-x-2 whitespace-nowrap">
+												<button
+													type="button"
+													disabled={["Cancelled", "Completed"].includes(
+														camp.status,
+													)}
+													onClick={() => openEditModal(bank)}
+													className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition-colors">
+													<Pencil className="h-3.5 w-3.5" />
+													Edit
+												</button>
+												{/* <button
+													type="button"
+													disabled={isDeleting}
+													onClick={() => handleDeleteBank(bank._id)}
+													className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition-colors">
+													<Trash2 className="h-3.5 w-3.5" />
+												</button> */}
 											</td>
 										</tr>
 									))
