@@ -21,11 +21,38 @@ export default function CampsEventsTab() {
 		queryKey: ["Camps"],
 		queryFn: fetchCamps,
 	});
+
 	const {
-		mutateAsync: updateStatus,
-		isPending: isUpdatingStatus,
+		mutateAsync: CreateCamp,
+		isPending,
 		isError,
 		error,
+	} = useMutation({
+		mutationFn: ({ id, payload }) => updateCampById(id, payload),
+		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: ["Camps"] });
+			toast.success("Camp is updated successfully!", {
+				position: "top-right",
+				autoClose: 3000,
+				theme: "light",
+				transition: Bounce,
+			});
+		},
+		onError: (err) => {
+			console.error("Camp Updation Failed:", err);
+			toast.error("Failed to update Camp.", {
+				position: "top-right",
+				autoClose: 4000,
+				theme: "light",
+				transition: Bounce,
+			});
+		},
+	});
+	const {
+		mutateAsync: UpdateCamp,
+		isPending: isUpdatingCamp,
+		isError: isUpdateError,
+		error: updateError,
 	} = useMutation({
 		mutationFn: ({ id, payload }) => updateCampById(id, payload),
 		onSuccess: () => {
@@ -55,21 +82,86 @@ export default function CampsEventsTab() {
 		"Completed",
 		"Cancelled",
 	];
+	const createEmptyFormData = () => ({
+		campName: "",
+		organizedBy: "",
+		venue: "",
+		date: "",
+		organizerContactNumber: "",
+		status: "Upcoming",
+	});
 	const [camps, setCamps] = useState();
 	useEffect(() => {
 		setCamps(Camps);
 	}, [Camps]);
 	const [statusFilter, setStatusFilter] = useState("All");
-	const [isCreateOpen, setIsCreateOpen] = useState(false);
-	const [newCamp, setNewCamp] = useState({
-		title: "",
-		bloodBankName: "Central City Blood Bank",
-		city: "",
-		location: "",
-		date: "",
-		organizerPhone: "",
-		status: "Upcoming",
-	});
+	const [isFormOpen, setIsFormOpen] = useState(false);
+	const [editingCamp, setEditingCamp] = useState(null);
+	const [formData, setFormData] = useState(createEmptyFormData);
+	const openCreateModal = () => {
+		setEditingCamp(null);
+		setFormData(createEmptyFormData());
+		setIsFormOpen(true);
+	};
+
+	const openEditModal = (camp) => {
+		setEditingCamp(camp);
+		setFormData({
+			campName: camp.campName || "",
+			organizedBy: camp.organizedBy || "",
+			venue: camp.venue || "",
+			date: camp.date || "",
+			organizerContactNumber: camp.organizerContactNumber || "",
+			status: camp.status || "",
+		});
+		setIsFormOpen(true);
+	};
+	const handleSaveCamp = async (e) => {
+		e.preventDefault();
+
+		const payload = {
+			campName: camp.campName.trim(),
+			organizedBy: camp.organizedBy.trim(),
+			venue: camp.venue.trim(),
+			date: camp.date,
+			organizerContactNumber: camp.organizerContactNumber.trim(),
+			status: camp.status,
+		};
+
+		if (editingCamp) {
+			await UpdateCamp({
+				id: editingCamp._id,
+				payload: payload,
+			});
+			setIsFormOpen(false);
+			setEditingCamp(null);
+			return;
+		}
+
+		try {
+			const created = await CreateCamp(payload);
+			const newCamp = created?.camp ||
+				created?.data || {
+					...payload,
+				};
+			setCamps((prev) => [newCamp, ...prev]);
+			setFormData(createEmptyFormData());
+			setIsFormOpen(false);
+		} catch (error) {
+			console.error(error);
+		}
+	};
+
+	const handleDeleteBank = async (id) => {
+		try {
+			const confirm = window.confirm("Are you sure to delete this blood bank?");
+			if (confirm) {
+				await DeleteBloodBank(id);
+			}
+		} catch (error) {
+			console.error(error);
+		}
+	};
 
 	const statusStyles = {
 		Upcoming: "bg-blue-50 text-blue-700 border-blue-200",
@@ -82,32 +174,6 @@ export default function CampsEventsTab() {
 		statusFilter === "All" ? camps : (
 			camps.filter((camp) => camp.status === statusFilter)
 		);
-
-	const handleCreateCamp = (e) => {
-		e.preventDefault();
-		const created = {
-			_id: `camp_${Date.now()}`,
-			...newCamp,
-			registeredCount: 0,
-		};
-		setCamps((prev) => [created, ...prev]);
-		setNewCamp({
-			title: "",
-			bloodBankName: "Central City Blood Bank",
-			city: "",
-			location: "",
-			date: "",
-			organizerPhone: "",
-			status: "Upcoming",
-		});
-		setIsCreateOpen(false);
-	};
-
-	const handleStatusChange = (campId, nextStatus) => {
-		setCamps((prev) =>
-			prev.map((c) => (c._id === campId ? { ...c, status: nextStatus } : c)),
-		);
-	};
 
 	return (
 		<>
@@ -141,7 +207,7 @@ export default function CampsEventsTab() {
 					</div>
 
 					<button
-						onClick={() => setIsCreateOpen(true)}
+						onClick={openCreateModal}
 						className="cursor-pointer inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm">
 						<Plus className="h-4 w-4" />
 						Create Camp
@@ -217,29 +283,12 @@ export default function CampsEventsTab() {
 
 											<td className="py-4 px-4 whitespace-nowrap">
 												<button
-													className={`cursor-pointer px-3 py-1.5 rounded-full text-xs font-semibold border focus:outline-none ${
+													className={`px-3 py-1.5 rounded-full text-xs font-semibold border focus:outline-none ${
 														statusStyles[camp.status] ||
 														"bg-slate-100 text-slate-700 border-slate-200"
 													}`}>
 													{camp.status}
 												</button>
-												{/* <select
-													value={camp.status}
-													disabled={["Cancelled", "Completed"].includes(
-														camp.status,
-													)}
-													onChange={(e) =>
-														handleStatusChange(camp._id, e.target.value)
-													}
-													className={`cursor-pointer px-3 py-1.5 rounded-full text-xs font-semibold border focus:outline-none ${
-														statusStyles[camp.status] ||
-														"bg-slate-100 text-slate-700 border-slate-200"
-													} ${["Cancelled", "Completed"].includes(camp.status) ? "appearance-none" : ""}`}>
-													<option value="Upcoming">Upcoming</option>
-													<option value="Ongoing">Ongoing</option>
-													<option value="Completed">Completed</option>
-													<option value="Cancelled">Cancelled</option>
-												</select> */}
 											</td>
 											<td className="py-4 px-4 text-right space-x-2 whitespace-nowrap">
 												<button
@@ -247,8 +296,12 @@ export default function CampsEventsTab() {
 													disabled={["Cancelled", "Completed"].includes(
 														camp.status,
 													)}
-													onClick={() => openEditModal(bank)}
-													className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition-colors">
+													onClick={() => openEditModal(camp)}
+													className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg transition-colors ${
+														["Cancelled", "Completed"].includes(camp.status) ?
+															"bg-slate-200 text-slate-400 cursor-not-allowed shadow-none"
+														:	"cursor-pointer text-blue-600 bg-blue-50 hover:bg-blue-100"
+													}`}>
 													<Pencil className="h-3.5 w-3.5" />
 													Edit
 												</button>
@@ -268,15 +321,15 @@ export default function CampsEventsTab() {
 					</div>
 				</div>
 
-				{/* Create Camp Modal */}
-				{isCreateOpen && (
+				{/* Create / Edit Camp Modal */}
+				{isFormOpen && (
 					<div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
 						<div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg p-6 space-y-5">
 							<div className="flex items-center justify-between border-b border-slate-100 pb-4">
 								<div className="flex items-center gap-2">
 									<Calendar className="h-5 w-5 text-rose-600" />
 									<h3 className="text-lg font-bold text-slate-900">
-										Schedule Donation Camp
+										Schedule Blood Donation Camp
 									</h3>
 								</div>
 								<button
@@ -287,18 +340,34 @@ export default function CampsEventsTab() {
 							</div>
 
 							<form
-								onSubmit={handleCreateCamp}
+								onSubmit={handleSaveCamp}
 								className="space-y-4">
+								{isError && (
+									<div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+										⚠️{" "}
+										{error?.response?.data?.message ||
+											error?.message ||
+											"Something went wrong. Please try again."}
+									</div>
+								)}
+								{isUpdateError && (
+									<div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+										⚠️{" "}
+										{updateError?.response?.data?.message ||
+											updateError?.message ||
+											"Something went wrong. Please try again."}
+									</div>
+								)}
 								<div>
 									<label className="block text-xs font-semibold text-slate-700 mb-1">
-										Camp Title
+										Camp Name
 									</label>
 									<input
 										required
 										type="text"
-										value={newCamp.title}
+										value={formData.campName}
 										onChange={(e) =>
-											setNewCamp({ ...newCamp, title: e.target.value })
+											setFormData({ ...formData, name: e.target.value })
 										}
 										placeholder="e.g. Winter Blood Donation Drive"
 										className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
@@ -307,14 +376,14 @@ export default function CampsEventsTab() {
 
 								<div>
 									<label className="block text-xs font-semibold text-slate-700 mb-1">
-										Hosting Blood Bank
+										Organized By
 									</label>
 									<input
 										required
 										type="text"
-										value={newCamp.bloodBankName}
+										value={formData.organizedBy}
 										onChange={(e) =>
-											setNewCamp({ ...newCamp, bloodBankName: e.target.value })
+											setFormData({ ...formData, organizedBy: e.target.value })
 										}
 										className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
 									/>
@@ -323,18 +392,28 @@ export default function CampsEventsTab() {
 								<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 									<div>
 										<label className="block text-xs font-semibold text-slate-700 mb-1">
-											City
+											Camp Status
 										</label>
-										<input
-											required
-											type="text"
-											value={newCamp.city}
+										<select
+											value={formData.status}
+											disabled={!editingCamp}
 											onChange={(e) =>
-												setNewCamp({ ...newCamp, city: e.target.value })
+												setFormData({ ...formData, status: e.target.value })
 											}
-											placeholder="Kolkata"
-											className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
-										/>
+											className={`w-full ${editingCamp && "cursor-pointer"} px-3.5 py-2 rounded-xl text-sm border focus:outline-none focus:ring-2
+											focus:ring-rose-500 ${
+												statusStyles[formData.status] ||
+												"bg-slate-100 text-slate-700 border-slate-200"
+											} ${!editingCamp ? "appearance-none" : ""}`}>
+											<option value="Upcoming">Upcoming</option>
+											{editingCamp && (
+												<>
+													<option value="Ongoing">Ongoing</option>
+													<option value="Completed">Completed</option>
+													<option value="Cancelled">Cancelled</option>
+												</>
+											)}
+										</select>
 									</div>
 									<div>
 										<label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -343,9 +422,9 @@ export default function CampsEventsTab() {
 										<input
 											required
 											type="text"
-											value={newCamp.location}
+											value={formData.venue}
 											onChange={(e) =>
-												setNewCamp({ ...newCamp, location: e.target.value })
+												setFormData({ ...formData, venue: e.target.value })
 											}
 											placeholder="Community Center"
 											className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
@@ -361,25 +440,28 @@ export default function CampsEventsTab() {
 										<input
 											required
 											type="date"
-											value={newCamp.date}
+											value={formData.date}
 											onChange={(e) =>
-												setNewCamp({ ...newCamp, date: e.target.value })
+												setFormData({
+													...formData,
+													date: new Date(e.target.value).toISOString,
+												})
 											}
 											className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
 										/>
 									</div>
 									<div>
 										<label className="block text-xs font-semibold text-slate-700 mb-1">
-											Organizer Phone
+											Organizer Contact Number
 										</label>
 										<input
 											required
 											type="tel"
-											value={newCamp.organizerPhone}
+											value={formData.organizerContactNumber}
 											onChange={(e) =>
-												setNewCamp({
-													...newCamp,
-													organizerPhone: e.target.value,
+												setFormData({
+													...formData,
+													organizerContactNumber: e.target.value,
 												})
 											}
 											placeholder="9831000000"
@@ -391,7 +473,7 @@ export default function CampsEventsTab() {
 								<div className="flex justify-end gap-3 pt-2">
 									<button
 										type="button"
-										onClick={() => setIsCreateOpen(false)}
+										onClick={() => setIsFormOpen(false)}
 										className="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">
 										Cancel
 									</button>
