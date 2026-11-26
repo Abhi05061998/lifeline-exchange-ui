@@ -13,7 +13,13 @@ import {
 	Pencil,
 	Trash2,
 } from "lucide-react";
-import { fetchCamps, updateCampById } from "../../api/campsApi";
+import {
+	fetchCamps,
+	createCamp,
+	updateCampById,
+	deleteCampById,
+} from "../../api/campsApi";
+import formatDateForInput from "../utils/formatDateForInput";
 
 export default function CampsEventsTab() {
 	const queryClient = useQueryClient();
@@ -24,14 +30,15 @@ export default function CampsEventsTab() {
 
 	const {
 		mutateAsync: CreateCamp,
+		reset,
 		isPending,
 		isError,
 		error,
 	} = useMutation({
-		mutationFn: ({ id, payload }) => updateCampById(id, payload),
+		mutationFn: (payload) => createCamp(payload),
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ["Camps"] });
-			toast.success("Camp is updated successfully!", {
+			toast.success("Camp is created successfully!", {
 				position: "top-right",
 				autoClose: 3000,
 				theme: "light",
@@ -39,8 +46,8 @@ export default function CampsEventsTab() {
 			});
 		},
 		onError: (err) => {
-			console.error("Camp Updation Failed:", err);
-			toast.error("Failed to update Camp.", {
+			console.error("Camp Creation Failed:", err);
+			toast.error("Failed to create Camp.", {
 				position: "top-right",
 				autoClose: 4000,
 				theme: "light",
@@ -50,6 +57,7 @@ export default function CampsEventsTab() {
 	});
 	const {
 		mutateAsync: UpdateCamp,
+		reset: resetUpdateCamp,
 		isPending: isUpdatingCamp,
 		isError: isUpdateError,
 		error: updateError,
@@ -74,7 +82,27 @@ export default function CampsEventsTab() {
 			});
 		},
 	});
-	if (Camps) console.log(Camps);
+	const { mutateAsync: DeleteCamp, isPending: isDeleting } = useMutation({
+		mutationFn: (id) => deleteCampById(id),
+		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: ["Camps"] });
+			toast.success("Camp deleted successfully!", {
+				position: "top-right",
+				autoClose: 3000,
+				theme: "light",
+				transition: Bounce,
+			});
+		},
+		onError: (err) => {
+			console.error("Camp deletion Failed:", err);
+			toast.error("Failed to delete Camp.", {
+				position: "top-right",
+				autoClose: 4000,
+				theme: "light",
+				transition: Bounce,
+			});
+		},
+	});
 	const STATUS_OPTIONS = [
 		"All",
 		"Upcoming",
@@ -90,27 +118,39 @@ export default function CampsEventsTab() {
 		organizerContactNumber: "",
 		status: "Upcoming",
 	});
-	const [camps, setCamps] = useState();
+	const extractCampsList = (raw) =>
+		Array.isArray(raw) ? raw
+		: Array.isArray(raw?.camps) ? raw.camps
+		: Array.isArray(raw?.data) ? raw.data
+		: [];
+
+	const [camps, setCamps] = useState(() => extractCampsList(Camps));
+
 	useEffect(() => {
-		setCamps(Camps);
+		setCamps(extractCampsList(Camps));
 	}, [Camps]);
 	const [statusFilter, setStatusFilter] = useState("All");
 	const [isFormOpen, setIsFormOpen] = useState(false);
 	const [editingCamp, setEditingCamp] = useState(null);
 	const [formData, setFormData] = useState(createEmptyFormData);
+	const clearMutationErrors = () => {
+		reset();
+		resetUpdateCamp();
+	};
 	const openCreateModal = () => {
+		clearMutationErrors();
 		setEditingCamp(null);
 		setFormData(createEmptyFormData());
 		setIsFormOpen(true);
 	};
-
 	const openEditModal = (camp) => {
+		clearMutationErrors();
 		setEditingCamp(camp);
 		setFormData({
 			campName: camp.campName || "",
 			organizedBy: camp.organizedBy || "",
 			venue: camp.venue || "",
-			date: camp.date || "",
+			date: formatDateForInput(camp.date),
 			organizerContactNumber: camp.organizerContactNumber || "",
 			status: camp.status || "",
 		});
@@ -119,19 +159,25 @@ export default function CampsEventsTab() {
 	const handleSaveCamp = async (e) => {
 		e.preventDefault();
 
+		const parsedDate = formData.date ? new Date(formData.date) : null;
+		const isoDate =
+			parsedDate && !Number.isNaN(parsedDate.getTime()) ?
+				parsedDate.toISOString()
+			:	null;
+
 		const payload = {
-			campName: camp.campName.trim(),
-			organizedBy: camp.organizedBy.trim(),
-			venue: camp.venue.trim(),
-			date: camp.date,
-			organizerContactNumber: camp.organizerContactNumber.trim(),
-			status: camp.status,
+			campName: formData.campName.trim(),
+			organizedBy: formData.organizedBy.trim(),
+			venue: formData.venue.trim(),
+			date: isoDate,
+			organizerContactNumber: formData.organizerContactNumber.trim(),
+			status: formData.status || "Upcoming",
 		};
 
 		if (editingCamp) {
 			await UpdateCamp({
 				id: editingCamp._id,
-				payload: payload,
+				payload,
 			});
 			setIsFormOpen(false);
 			setEditingCamp(null);
@@ -140,23 +186,20 @@ export default function CampsEventsTab() {
 
 		try {
 			const created = await CreateCamp(payload);
-			const newCamp = created?.camp ||
-				created?.data || {
-					...payload,
-				};
+			const newCamp = created?.camp || created?.data || { ...payload };
 			setCamps((prev) => [newCamp, ...prev]);
 			setFormData(createEmptyFormData());
 			setIsFormOpen(false);
-		} catch (error) {
-			console.error(error);
+		} catch (err) {
+			console.error(err);
 		}
 	};
 
-	const handleDeleteBank = async (id) => {
+	const handleDeleteCamp = async (id) => {
 		try {
-			const confirm = window.confirm("Are you sure to delete this blood bank?");
+			const confirm = window.confirm("Are you sure to delete this camp?");
 			if (confirm) {
-				await DeleteBloodBank(id);
+				await DeleteCamp(id);
 			}
 		} catch (error) {
 			console.error(error);
@@ -215,111 +258,120 @@ export default function CampsEventsTab() {
 				</div>
 
 				{/* Camps Table */}
-				<div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm min-w-0">
-					<div className="w-full overflow-x-auto rounded-xl border border-slate-100">
-						<table className="w-full text-left border-collapse min-w-190">
-							<thead>
-								<tr className="text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/75">
-									<th className="py-3 px-4">Camp &amp; Venue</th>
-									<th className="py-3 px-4">Organized By</th>
-									<th className="py-3 px-4">Date &amp; Contact</th>
-									<th className="py-3 px-4">Donors</th>
-									<th className="py-3 px-4">Lifecycle Status</th>
-								</tr>
-							</thead>
-							<tbody className="divide-y divide-slate-100 text-sm">
-								{filteredCamps?.length === 0 ?
-									<tr>
-										<td
-											colSpan="5"
-											className="py-8 text-center text-slate-400">
-											No camps found under "{statusFilter}".
-										</td>
+				{isLoading ?
+					<div>
+						<SyncLoader
+							color="green"
+							size={8}
+						/>
+					</div>
+				:	<div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm min-w-0">
+						<div className="w-full overflow-x-auto rounded-xl border border-slate-100">
+							<table className="w-full text-left border-collapse min-w-190">
+								<thead>
+									<tr className="text-xs font-semibold text-slate-400 uppercase tracking-wider bg-slate-50/75">
+										<th className="py-3 px-4">Camp &amp; Venue</th>
+										<th className="py-3 px-4">Organized By</th>
+										<th className="py-3 px-4">Date &amp; Contact</th>
+										<th className="py-3 px-4">Donors</th>
+										<th className="py-3 px-4">Lifecycle Status</th>
+										<th className="py-3 px-4 text-right">Actions</th>
 									</tr>
-								:	filteredCamps?.map((camp) => (
-										<tr
-											key={camp._id}
-											className="hover:bg-slate-50/50 transition-colors">
-											<td className="py-4 px-4 space-y-1">
-												<p className="font-semibold text-slate-900">
-													{camp.campName}
-												</p>
-												<div className="flex items-center gap-1 text-xs text-slate-500">
-													<MapPin className="h-3 w-3 shrink-0 text-slate-400" />
-													<span>{camp.venue}</span>
-												</div>
-											</td>
-
-											<td className="py-4 px-4 text-slate-700">
-												<div className="flex items-center gap-1.5 text-xs font-medium">
-													<Building2 className="h-3.5 w-3.5 text-rose-500 shrink-0" />
-													<span>{camp.organizedBy}</span>
-												</div>
-											</td>
-
-											<td className="py-4 px-4 space-y-1 whitespace-nowrap">
-												<p className="text-slate-800 font-medium text-xs">
-													{new Date(camp.date).toLocaleDateString("en-IN", {
-														day: "numeric",
-														month: "short",
-														year: "numeric",
-														day: "2-digit",
-													})}
-												</p>
-												<a
-													href={`tel:${camp.organizerPhone}`}
-													className="inline-flex items-center gap-1 text-xs text-rose-600 hover:underline">
-													<Phone className="h-3 w-3" />
-													{camp.organizerContactNumber}
-												</a>
-											</td>
-
-											<td className="py-4 px-4 whitespace-nowrap">
-												<span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg">
-													<Users className="h-3.5 w-3.5 text-slate-500" />
-													{camp.registeredCount}
-												</span>
-											</td>
-
-											<td className="py-4 px-4 whitespace-nowrap">
-												<button
-													className={`px-3 py-1.5 rounded-full text-xs font-semibold border focus:outline-none ${
-														statusStyles[camp.status] ||
-														"bg-slate-100 text-slate-700 border-slate-200"
-													}`}>
-													{camp.status}
-												</button>
-											</td>
-											<td className="py-4 px-4 text-right space-x-2 whitespace-nowrap">
-												<button
-													type="button"
-													disabled={["Cancelled", "Completed"].includes(
-														camp.status,
-													)}
-													onClick={() => openEditModal(camp)}
-													className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg transition-colors ${
-														["Cancelled", "Completed"].includes(camp.status) ?
-															"bg-slate-200 text-slate-400 cursor-not-allowed shadow-none"
-														:	"cursor-pointer text-blue-600 bg-blue-50 hover:bg-blue-100"
-													}`}>
-													<Pencil className="h-3.5 w-3.5" />
-													Edit
-												</button>
-												{/* <button
-													type="button"
-													disabled={isDeleting}
-													onClick={() => handleDeleteBank(bank._id)}
-													className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition-colors">
-													<Trash2 className="h-3.5 w-3.5" />
-												</button> */}
+								</thead>
+								<tbody className="divide-y divide-slate-100 text-sm">
+									{filteredCamps?.length === 0 ?
+										<tr>
+											<td
+												colSpan="5"
+												className="py-8 text-center text-slate-400">
+												No camps found under "{statusFilter}".
 											</td>
 										</tr>
-									))
-								}
-							</tbody>
-						</table>
+									:	filteredCamps?.map((camp) => (
+											<tr
+												key={camp._id}
+												className="hover:bg-slate-50/50 transition-colors">
+												<td className="py-4 px-4 space-y-1">
+													<p className="font-semibold text-slate-900">
+														{camp.campName}
+													</p>
+													<div className="flex items-center gap-1 text-xs text-slate-500">
+														<MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+														<span>{camp.venue}</span>
+													</div>
+												</td>
+
+												<td className="py-4 px-4 text-slate-700">
+													<div className="flex items-center gap-1.5 text-xs font-medium">
+														<Building2 className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+														<span>{camp.organizedBy}</span>
+													</div>
+												</td>
+
+												<td className="py-4 px-4 space-y-1 whitespace-nowrap">
+													<p className="text-slate-800 font-medium text-xs">
+														{new Date(camp.date).toLocaleDateString("en-IN", {
+															day: "2-digit",
+															month: "short",
+															year: "numeric",
+														})}
+													</p>
+													<a
+														href={`tel:${camp.organizerPhone}`}
+														className="inline-flex items-center gap-1 text-xs text-rose-600 hover:underline">
+														<Phone className="h-3 w-3" />
+														{camp.organizerContactNumber}
+													</a>
+												</td>
+
+												<td className="py-4 px-4 whitespace-nowrap">
+													<span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg">
+														<Users className="h-3.5 w-3.5 text-slate-500" />
+														{camp.registeredCount}
+													</span>
+												</td>
+
+												<td className="py-4 px-4 whitespace-nowrap">
+													<button
+														className={`px-3 py-1.5 rounded-full text-xs font-semibold border focus:outline-none ${
+															statusStyles[camp.status] ||
+															"bg-slate-100 text-slate-700 border-slate-200"
+														}`}>
+														{camp.status}
+													</button>
+												</td>
+												<td className="py-4 px-4 text-right space-x-2 whitespace-nowrap">
+													<button
+														type="button"
+														disabled={["Cancelled", "Completed"].includes(
+															camp.status,
+														)}
+														onClick={() => openEditModal(camp)}
+														className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg transition-colors ${
+															["Cancelled", "Completed"].includes(camp.status) ?
+																"bg-slate-200 text-slate-400 cursor-not-allowed shadow-none"
+															:	"cursor-pointer text-blue-600 bg-blue-50 hover:bg-blue-100"
+														}`}>
+														<Pencil className="h-3.5 w-3.5" />
+														Edit
+													</button>
+													<button
+														type="button"
+														disabled={isDeleting}
+														onClick={() => handleDeleteCamp(camp._id)}
+														className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition-colors">
+														<Trash2 className="h-3.5 w-3.5" />
+														Delete
+													</button>
+												</td>
+											</tr>
+										))
+									}
+								</tbody>
+							</table>
+						</div>
 					</div>
-				</div>
+				}
 
 				{/* Create / Edit Camp Modal */}
 				{isFormOpen && (
@@ -329,11 +381,13 @@ export default function CampsEventsTab() {
 								<div className="flex items-center gap-2">
 									<Calendar className="h-5 w-5 text-rose-600" />
 									<h3 className="text-lg font-bold text-slate-900">
-										Schedule Blood Donation Camp
+										{editingCamp ?
+											"Edit Camp"
+										:	"Schedule New Blood Donation Camp"}
 									</h3>
 								</div>
 								<button
-									onClick={() => setIsCreateOpen(false)}
+									onClick={() => setIsFormOpen(false)}
 									className="text-slate-400 hover:text-slate-600">
 									<X className="h-5 w-5" />
 								</button>
@@ -367,7 +421,7 @@ export default function CampsEventsTab() {
 										type="text"
 										value={formData.campName}
 										onChange={(e) =>
-											setFormData({ ...formData, name: e.target.value })
+											setFormData({ ...formData, campName: e.target.value })
 										}
 										placeholder="e.g. Winter Blood Donation Drive"
 										className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
@@ -444,7 +498,7 @@ export default function CampsEventsTab() {
 											onChange={(e) =>
 												setFormData({
 													...formData,
-													date: new Date(e.target.value).toISOString,
+													date: e.target.value,
 												})
 											}
 											className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
@@ -458,12 +512,15 @@ export default function CampsEventsTab() {
 											required
 											type="tel"
 											value={formData.organizerContactNumber}
-											onChange={(e) =>
+											onChange={(e) => {
+												const onlyDigits = e.target.value.replace(/\D/g, "");
 												setFormData({
 													...formData,
-													organizerContactNumber: e.target.value,
-												})
-											}
+													organizerContactNumber: onlyDigits,
+												});
+											}}
+											maxLength={10}
+											minLength={10}
 											placeholder="9831000000"
 											className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
 										/>
@@ -480,7 +537,14 @@ export default function CampsEventsTab() {
 									<button
 										type="submit"
 										className="cursor-pointer px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white">
-										Publish Camp
+										{isPending || isUpdatingCamp ?
+											<SyncLoader
+												color="white"
+												size={8}
+											/>
+										: editingCamp ?
+											"Save Changes"
+										:	"Create Camp"}
 									</button>
 								</div>
 							</form>

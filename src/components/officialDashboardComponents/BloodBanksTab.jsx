@@ -54,6 +54,7 @@ export default function BloodBanksTab() {
 
 	const {
 		mutateAsync: CreateBloodBank,
+		reset,
 		isPending,
 		isError,
 		error,
@@ -101,6 +102,7 @@ export default function BloodBanksTab() {
 	});
 	const {
 		mutateAsync: UpdateBloodBank,
+		reset: resetUpdateBloodBank,
 		isPending: isUpdating,
 		isError: isUpdateError,
 		error: updateError,
@@ -149,13 +151,20 @@ export default function BloodBanksTab() {
 			bank.city?.toLowerCase().includes(searchQuery.toLowerCase()),
 	);
 
+	const clearMutationErrors = () => {
+		reset();
+		resetUpdateBloodBank();
+	};
+
 	const openCreateModal = () => {
+		clearMutationErrors();
 		setEditingBank(null);
 		setFormData(createEmptyFormData());
 		setIsFormOpen(true);
 	};
 
 	const openEditModal = (bank) => {
+		clearMutationErrors();
 		setEditingBank(bank);
 		setFormData({
 			name: bank.name || "",
@@ -230,6 +239,7 @@ export default function BloodBanksTab() {
 			const confirm = window.confirm("Are you sure to delete this blood bank?");
 			if (confirm) {
 				await DeleteBloodBank(id);
+				setCamps((prev) => [newCamp, ...prev]);
 			}
 		} catch (error) {
 			console.error(error);
@@ -278,8 +288,11 @@ export default function BloodBanksTab() {
 					{/* Mobile Stacked Cards */}
 					<div className="space-y-4 md:hidden">
 						{gettingBloodBanks ?
-							<div className="py-8 text-center text-sm text-slate-400">
-								Loading blood banks...
+							<div>
+								<SyncLoader
+									color="green"
+									size={8}
+								/>
 							</div>
 						: filteredBanks.length === 0 ?
 							<div className="py-8 text-center text-sm text-slate-400">
@@ -319,6 +332,7 @@ export default function BloodBanksTab() {
 													aria-label={`Delete ${bank.name}`}
 													className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition-colors">
 													<Trash2 className="h-3.5 w-3.5" />
+													Delete
 												</button>
 											</div>
 										</div>
@@ -484,6 +498,7 @@ export default function BloodBanksTab() {
 														onClick={() => handleDeleteBank(bank._id)}
 														className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition-colors">
 														<Trash2 className="h-3.5 w-3.5" />
+														Delete
 													</button>
 												</td>
 											</tr>

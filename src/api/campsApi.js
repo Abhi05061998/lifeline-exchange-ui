@@ -18,3 +18,7 @@ export const updateCampById = async (id, payload) => {
 	const response = await api.put(`/camps/update/${id}`, payload);
 	return response.data;
 };
+export const deleteCampById = async (id) => {
+	const response = await api.delete(`/camps/delete/${id}`);
+	return response.data;
+};
