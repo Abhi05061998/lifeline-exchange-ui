@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchCamps } from "../api/campsApi";
 import getDateTimeComponents from "./utils/getDateTimeComponents";
@@ -65,11 +66,26 @@ const CampaignsSection = () => {
 									</span>{" "}
 									{camp.organizedBy}
 								</div>
+								<div className="flex items-center gap-2">
+									<span className="font-semibold text-slate-900">
+										Total Registered Donors:
+									</span>{" "}
+									{camp.totalDonors}
+								</div>
+								<div className="flex items-center gap-2">
+									<span className="font-semibold text-slate-900">
+										Contact Number:
+									</span>{" "}
+									{camp.organizerContactNumber}
+								</div>
 							</div>
-
-							<button className="cursor-pointer w-full py-3 bg-slate-900 text-white font-semibold rounded-xl hover:bg-slate-800 transition-colors text-sm">
-								Register for Drive
-							</button>
+							<div className="w-full">
+								<Link
+									className="block w-full text-center cursor-pointer py-3 bg-slate-900 text-white font-semibold rounded-xl hover:bg-slate-800 transition-colors text-sm"
+									to="/donor/dashboard">
+									Register for Drive
+								</Link>
+							</div>
 						</div>
 					))}
 				</div>

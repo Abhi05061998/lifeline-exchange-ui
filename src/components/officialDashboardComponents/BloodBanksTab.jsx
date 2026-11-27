@@ -288,7 +288,13 @@ export default function BloodBanksTab() {
 					{/* Mobile Stacked Cards */}
 					<div className="space-y-4 md:hidden">
 						{gettingBloodBanks ?
-							<div>
+							<div
+								style={{
+									display: "flex",
+									alignItems: "center",
+									justifyContent: "center",
+									width: "100%", // Ensures horizontal centering across its parent
+								}}>
 								<SyncLoader
 									color="green"
 									size={8}
