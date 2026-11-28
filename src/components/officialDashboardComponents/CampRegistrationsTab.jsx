@@ -13,59 +13,28 @@ import {
 	CheckCircle2,
 	Hourglass,
 	XCircle,
+	AlertCircle,
 } from "lucide-react";
-
-// Replace these mock functions with your actual API calls in ../../api/campRegistrationApi
-const mockFetchCampRegistrations = async () => [
-	{
-		_id: "reg_201",
-		donorName: "Rohan Chakraborty",
-		bloodGroup: "A+",
-		contactNumber: "9830112233",
-		campTitle: "Maniktala Community Blood Drive",
-		campVenue: "Maniktala Civic Hall, Kolkata",
-		slotTime: "10:00 AM - 11:00 AM",
-		status: "Registered",
-	},
-	{
-		_id: "reg_202",
-		donorName: "Ananya Mukherjee",
-		bloodGroup: "O+",
-		contactNumber: "9874099887",
-		campTitle: "Salt Lake IT Park Donation Camp",
-		campVenue: "Sector V Community Plaza, Kolkata",
-		slotTime: "11:30 AM - 12:30 PM",
-		status: "Checked In",
-	},
-	{
-		_id: "reg_203",
-		donorName: "Debashis Ghosh",
-		bloodGroup: "AB-",
-		contactNumber: "9051234567",
-		campTitle: "Maniktala Community Blood Drive",
-		campVenue: "Maniktala Civic Hall, Kolkata",
-		slotTime: "09:00 AM - 10:00 AM",
-		status: "Donated",
-	},
-];
-
-const mockUpdateRegistrationStatus = async ({ id, status }) => ({ id, status });
+import {
+	fetchAllCampRegistrations,
+	updateDonorCampRegistration,
+} from "../../api/campRegistrationsApi";
+import getDateTimeComponents from "../utils/getDateTimeComponents";
 
 export default function CampRegistrationTab() {
 	const queryClient = useQueryClient();
 	const STATUS_OPTIONS = [
 		"All",
-		"Registered",
-		"Checked In",
+		"Not Donated",
 		"Donated",
+		"Rejected",
 		"Cancelled",
 	];
 
 	const { data: allRegistrations, isLoading } = useQuery({
 		queryKey: ["CampRegistrations"],
-		queryFn: mockFetchCampRegistrations,
+		queryFn: fetchAllCampRegistrations,
 	});
-
 	const [registrations, setRegistrations] = useState([]);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [statusFilter, setStatusFilter] = useState("All");
@@ -77,19 +46,13 @@ export default function CampRegistrationTab() {
 			setRegistrations(allRegistrations.data);
 		}
 	}, [allRegistrations]);
+	console.log(registrations);
 
 	const { mutateAsync: updateRegistration, isPending: isUpdating } =
 		useMutation({
 			mutationFn: ({ id, status }) =>
-				mockUpdateRegistrationStatus({ id, status }),
-			onSuccess: (_, variables) => {
-				setRegistrations((prev) =>
-					prev.map((reg) =>
-						reg._id === variables.id ?
-							{ ...reg, status: variables.status }
-						:	reg,
-					),
-				);
+				updateDonorCampRegistration({ id, status }),
+			onSuccess: () => {
 				queryClient.invalidateQueries({ queryKey: ["CampRegistrations"] });
 				toast.success(`Donor marked as ${variables.status}.`, {
 					position: "top-right",
@@ -100,7 +63,7 @@ export default function CampRegistrationTab() {
 			},
 			onError: (err) => {
 				console.error("Failed to update donor status:", err);
-				toast.error("Failed to update donor registration.", {
+				toast.error("Failed to update donor status.", {
 					position: "top-right",
 					autoClose: 3500,
 					theme: "light",
@@ -113,22 +76,14 @@ export default function CampRegistrationTab() {
 		const matchesStatus = statusFilter === "All" || reg.status === statusFilter;
 		const q = searchQuery.toLowerCase();
 		const matchesSearch =
-			reg.donorName?.toLowerCase().includes(q) ||
-			reg.campTitle?.toLowerCase().includes(q) ||
-			reg.bloodGroup?.toLowerCase().includes(q) ||
-			reg.contactNumber?.includes(q);
+			reg.donor.fullName?.toLowerCase().includes(q) ||
+			reg.camp.campName?.toLowerCase().includes(q) ||
+			reg.donor.bloodGroup?.toLowerCase().includes(q) ||
+			reg.donor.phone?.includes(q);
 		return matchesStatus && matchesSearch;
 	});
-
 	const renderStatusBadge = (status) => {
 		switch (status) {
-			case "Checked In":
-				return (
-					<span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-						<UserCheck className="h-3.5 w-3.5" />
-						Checked In
-					</span>
-				);
 			case "Donated":
 				return (
 					<span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -136,18 +91,26 @@ export default function CampRegistrationTab() {
 						Donated
 					</span>
 				);
+			case "Rejected":
+				return (
+					<span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
+						<AlertCircle className="h-3.5 w-3.5" />
+						Rejected
+					</span>
+				);
 			case "Cancelled":
 				return (
-					<span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+					<span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200">
 						<XCircle className="h-3.5 w-3.5" />
 						Cancelled
 					</span>
 				);
+			case "Not Donated":
 			default:
 				return (
 					<span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
 						<Hourglass className="h-3.5 w-3.5" />
-						Registered
+						{status || "Not Donated"}
 					</span>
 				);
 		}
@@ -265,19 +228,19 @@ export default function CampRegistrationTab() {
 										<div className="min-w-0">
 											<p className="font-semibold text-slate-900 flex items-center gap-1.5">
 												<User className="h-4 w-4 text-slate-400 shrink-0" />
-												{reg.donorName}
+												<span className="truncate">{reg.donor.fullName}</span>
 											</p>
 											<a
-												href={`tel:${reg.contactNumber}`}
+												href={`tel:${reg.donor.phone}`}
 												className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:underline mt-0.5">
-												<Phone className="h-3.5 w-3.5" />
-												{reg.contactNumber}
+												<Phone className="h-3.5 w-3.5 shrink-0" />
+												{reg.donor.phone}
 											</a>
 										</div>
 										<div className="flex items-center gap-2 shrink-0">
-											<span className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-1 rounded-md">
-												<Droplet className="h-3.5 w-3.5" />
-												{reg.bloodGroup}
+											<span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-1 rounded-md">
+												<Droplet className="h-3.5 w-3.5 shrink-0 fill-rose-700" />
+												{reg.donor.bloodGroup}
 											</span>
 											{renderStatusBadge(reg.status)}
 										</div>
@@ -286,15 +249,16 @@ export default function CampRegistrationTab() {
 									<div className="space-y-1 text-xs text-slate-600 bg-white p-2.5 rounded-lg border border-slate-200/70">
 										<p className="font-medium text-slate-800 flex items-center gap-1.5">
 											<CalendarDays className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-											{reg.campTitle}
+											{reg.camp.campName}
 										</p>
 										<p className="flex items-center gap-1.5 text-slate-500">
 											<MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-											{reg.campVenue}
+											{reg.camp.venue}
 										</p>
 										<p className="flex items-center gap-1.5 text-slate-500">
 											<Clock className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-											Slot: {reg.slotTime}
+											<strong>Donation Date :</strong>{" "}
+											{getDateTimeComponents(reg.camp.date)}
 										</p>
 									</div>
 
@@ -353,7 +317,7 @@ export default function CampRegistrationTab() {
 											</td>
 											<td className="py-4 px-4">
 												<span className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg">
-													<Droplet className="h-3.5 w-3.5" />
+													<Droplet className="h-3.5 w-3.5 fill-rose-700" />
 													{reg.bloodGroup}
 												</span>
 											</td>
