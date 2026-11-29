@@ -5,6 +5,7 @@ import Select, { components } from "react-select";
 import { fetchCamps } from "../api/campsApi";
 import { donorCampRegister } from "../api/donorCampRegisterApi";
 import getDateTimeComponents from "./utils/getDateTimeComponents";
+
 export default function NewRequestModal({ isOpen, onClose, onSubmitSuccess }) {
 	const { data: camps, refetch } = useQuery({
 		queryKey: ["Camps"],
@@ -12,12 +13,14 @@ export default function NewRequestModal({ isOpen, onClose, onSubmitSuccess }) {
 	});
 	const [upcomingOrOngoingCamps, setUpcomingOrOngoingCamps] = useState([]);
 	const [campId, setCampId] = useState("");
+
 	useEffect(() => {
-		const upcomingOrOngoingCamps = camps?.filter((camp) =>
+		const filtered = camps?.filter((camp) =>
 			["Upcoming", "Ongoing"].includes(camp.status),
 		);
-		setUpcomingOrOngoingCamps(upcomingOrOngoingCamps);
+		setUpcomingOrOngoingCamps(filtered || []);
 	}, [camps]);
+
 	const {
 		mutateAsync: donorCampRegistration,
 		isPending,
@@ -30,6 +33,7 @@ export default function NewRequestModal({ isOpen, onClose, onSubmitSuccess }) {
 			refetch();
 		},
 	});
+
 	const campOptions = upcomingOrOngoingCamps?.map((camp) => ({
 		value: camp._id,
 		label: camp.campName,
@@ -37,17 +41,12 @@ export default function NewRequestModal({ isOpen, onClose, onSubmitSuccess }) {
 		venue: camp.venue,
 		date: getDateTimeComponents(camp.date),
 	}));
-	// Custom Dropdown Indicator that includes the Tent icon on the left
+
 	const CustomDropdownIndicator = (props) => {
 		return (
 			<components.DropdownIndicator {...props}>
 				<div className="flex items-center space-x-2 pr-1">
-					<span className="h-4 w-px bg-slate-200"></span>{" "}
-					{/* Vertical divider */}
-					{/* Default chevron arrow from react-select */}
-					<span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-						<Tent className="h-4 w-4 text-red-700" />
-					</span>
+					<span className="h-4 w-px bg-slate-200"></span>
 					<svg
 						className="h-4 w-4 text-slate-400"
 						fill="none"
@@ -64,6 +63,7 @@ export default function NewRequestModal({ isOpen, onClose, onSubmitSuccess }) {
 			</components.DropdownIndicator>
 		);
 	};
+
 	if (!isOpen) return null;
 
 	const handleSubmit = async (e) => {
@@ -71,8 +71,8 @@ export default function NewRequestModal({ isOpen, onClose, onSubmitSuccess }) {
 		try {
 			await donorCampRegistration(campId);
 			onClose();
-		} catch (error) {
-			console.error("Failed to create request:", error);
+		} catch (err) {
+			console.error("Failed to create request:", err);
 		}
 	};
 
@@ -90,11 +90,13 @@ export default function NewRequestModal({ isOpen, onClose, onSubmitSuccess }) {
 						</h3>
 					</div>
 					<button
+						type="button"
 						onClick={onClose}
 						className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/50 transition-colors cursor-pointer">
 						<X className="h-5 w-5" />
 					</button>
 				</div>
+
 				{isError && (
 					<div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
 						⚠️{" "}
@@ -103,20 +105,23 @@ export default function NewRequestModal({ isOpen, onClose, onSubmitSuccess }) {
 							"Something went wrong. Please try again."}
 					</div>
 				)}
+
 				{/* Modal Body / Form */}
 				{upcomingOrOngoingCamps.length > 0 && (
 					<form
 						onSubmit={handleSubmit}
 						className="p-6 overflow-y-auto space-y-4 flex-1">
-						{/* Contact Email */}
 						<div>
 							<label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
 								Select The Relevant Camp
 							</label>
 							<div className="relative">
+								<span className="absolute left-3 top-1/2 -translate-y-1/2 z-10 flex items-center pointer-events-none">
+									<Tent className="h-4 w-4 text-red-700" />
+								</span>
 								<Select
 									options={campOptions}
-									disabled={isPending}
+									isDisabled={isPending}
 									placeholder="-- Choose a Blood Donation Camp --"
 									onChange={(selectedOption) =>
 										setCampId(selectedOption ? selectedOption.value : "")
@@ -126,10 +131,8 @@ export default function NewRequestModal({ isOpen, onClose, onSubmitSuccess }) {
 									}
 									required
 									components={{ DropdownIndicator: CustomDropdownIndicator }}
-									// Custom layout: Camp name on left, Status badge on right
 									formatOptionLabel={(option) => (
 										<div className="flex items-center justify-between py-1.5">
-											{/* Left Side: Name, Venue, & Date */}
 											<div className="flex flex-col space-y-0.5 pr-2">
 												<span className="font-bold text-slate-900 text-sm">
 													{option.label}
@@ -150,7 +153,6 @@ export default function NewRequestModal({ isOpen, onClose, onSubmitSuccess }) {
 												</div>
 											</div>
 
-											{/* Right Side: Status Badge */}
 											<span
 												className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
 													option.status?.toLowerCase() === "ongoing" ?
@@ -161,16 +163,17 @@ export default function NewRequestModal({ isOpen, onClose, onSubmitSuccess }) {
 											</span>
 										</div>
 									)}
-									// Clean Tailwind styling overrides for react-select
 									classNames={{
 										control: (state) =>
 											`!bg-white !border-slate-200 !rounded-xl !shadow-sm !min-h-[42px] hover:!border-rose-500 ${state.isFocused ? "!border-rose-600 !ring-2 !ring-rose-500/20" : ""}`,
+										valueContainer: () => "!pl-8",
+										input: () => "!m-0 !p-0 !text-sm !text-slate-900",
 										menu: () =>
 											"!bg-white !border !border-slate-200 !rounded-xl !shadow-xl !overflow-hidden !z-50",
 										option: (state) =>
 											`!cursor-pointer !transition-colors ${state.isFocused ? "!bg-rose-50/60" : "!bg-white"} ${state.isSelected ? "!bg-rose-100/60" : ""}`,
-										placeholder: () => "!text-slate-400 !text-sm pl-6",
-										singleValue: () => "!text-slate-900 !text-sm pl-6",
+										placeholder: () => "!text-slate-400 !text-sm !mx-0",
+										singleValue: () => "!text-slate-900 !text-sm !mx-0",
 									}}
 								/>
 							</div>
