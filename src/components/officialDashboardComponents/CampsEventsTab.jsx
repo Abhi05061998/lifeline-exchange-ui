@@ -27,7 +27,6 @@ export default function CampsEventsTab() {
 		queryKey: ["Camps"],
 		queryFn: fetchCamps,
 	});
-	if (Camps) console.log(Camps);
 	const {
 		mutateAsync: CreateCamp,
 		reset,
