@@ -288,13 +288,7 @@ export default function BloodBanksTab() {
 					{/* Mobile Stacked Cards */}
 					<div className="space-y-4 md:hidden">
 						{gettingBloodBanks ?
-							<div
-								style={{
-									display: "flex",
-									alignItems: "center",
-									justifyContent: "center",
-									width: "100%", // Ensures horizontal centering across its parent
-								}}>
+							<div className="flex items-center justify-center py-8 w-full">
 								<SyncLoader
 									color="green"
 									size={8}
@@ -414,7 +408,12 @@ export default function BloodBanksTab() {
 										<td
 											colSpan="5"
 											className="py-8 text-center text-slate-400">
-											Loading blood banks...
+											<div className="flex items-center justify-center w-full">
+												<SyncLoader
+													color="green"
+													size={8}
+												/>
+											</div>
 										</td>
 									</tr>
 								: filteredBanks.length === 0 ?
