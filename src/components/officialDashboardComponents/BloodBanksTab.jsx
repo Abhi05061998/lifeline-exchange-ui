@@ -19,9 +19,13 @@ import {
 	updateBloodBank,
 } from "../../api/bloodBankApi";
 
-export default function BloodBanksTab() {
+export default function BloodBanksTab({ currentOfficial }) {
 	const queryClient = useQueryClient();
 	const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
+
+	// TODO: Uncomment when official authentication is enabled
+	// const isAdmin = currentOfficial?.role === "admin";
+	const isAdmin = true;
 
 	const createEmptyInventory = () => ({
 		"A+": 0,
@@ -79,6 +83,7 @@ export default function BloodBanksTab() {
 			});
 		},
 	});
+
 	const { mutateAsync: DeleteBloodBank, isPending: isDeleting } = useMutation({
 		mutationFn: (id) => deleteBloodBank(id),
 		onSuccess: () => {
@@ -100,6 +105,7 @@ export default function BloodBanksTab() {
 			});
 		},
 	});
+
 	const {
 		mutateAsync: UpdateBloodBank,
 		reset: resetUpdateBloodBank,
@@ -164,6 +170,9 @@ export default function BloodBanksTab() {
 	};
 
 	const openEditModal = (bank) => {
+		// TODO: Uncomment when official authentication is enabled
+		// if (!isAdmin) return;
+
 		clearMutationErrors();
 		setEditingBank(bank);
 		setFormData({
@@ -195,6 +204,11 @@ export default function BloodBanksTab() {
 
 	const handleSaveBank = async (e) => {
 		e.preventDefault();
+
+		if (editingBank) {
+			// TODO: Uncomment when official authentication is enabled
+			// if (!isAdmin) return;
+		}
 
 		const payload = {
 			name: formData.name.trim(),
@@ -229,22 +243,29 @@ export default function BloodBanksTab() {
 			setBloodBanks((prev) => [newBank, ...prev]);
 			setFormData(createEmptyFormData());
 			setIsFormOpen(false);
-		} catch (error) {
-			console.error(error);
+		} catch (err) {
+			console.error(err);
 		}
 	};
 
 	const handleDeleteBank = async (id) => {
+		// TODO: Uncomment when official authentication is enabled
+		// if (!isAdmin) return;
+
 		try {
-			const confirm = window.confirm("Are you sure to delete this blood bank?");
-			if (confirm) {
+			const confirmDelete = window.confirm(
+				"Are you sure to delete this blood bank?",
+			);
+			if (confirmDelete) {
 				await DeleteBloodBank(id);
-				setCamps((prev) => [newCamp, ...prev]);
+				setBloodBanks((prev) => prev.filter((bank) => bank._id !== id));
 			}
-		} catch (error) {
-			console.error(error);
+		} catch (err) {
+			console.error(err);
 		}
 	};
+
+	const isSaving = isPending || isUpdating;
 
 	return (
 		<>
@@ -317,24 +338,28 @@ export default function BloodBanksTab() {
 													{bank.licenseNumber}
 												</p>
 											</div>
-											<div className="flex items-center gap-2 shrink-0">
-												<button
-													type="button"
-													onClick={() => openEditModal(bank)}
-													className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition-colors">
-													<Pencil className="h-3.5 w-3.5" />
-													Edit
-												</button>
-												<button
-													type="button"
-													disabled={isDeleting}
-													onClick={() => handleDeleteBank(bank._id)}
-													aria-label={`Delete ${bank.name}`}
-													className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition-colors">
-													<Trash2 className="h-3.5 w-3.5" />
-													Delete
-												</button>
-											</div>
+
+											{/* TODO: Uncomment `isAdmin &&` when official authentication is enabled */}
+											{isAdmin && (
+												<div className="flex items-center gap-2 shrink-0">
+													<button
+														type="button"
+														onClick={() => openEditModal(bank)}
+														className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition-colors">
+														<Pencil className="h-3.5 w-3.5" />
+														Edit
+													</button>
+													<button
+														type="button"
+														disabled={isDeleting}
+														onClick={() => handleDeleteBank(bank._id)}
+														aria-label={`Delete ${bank.name}`}
+														className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition-colors disabled:opacity-50">
+														<Trash2 className="h-3.5 w-3.5" />
+														Delete
+													</button>
+												</div>
+											)}
 										</div>
 
 										<div className="space-y-1.5 text-sm text-slate-600">
@@ -399,14 +424,17 @@ export default function BloodBanksTab() {
 									<th className="py-3 px-4 w-[22%]">Location</th>
 									<th className="py-3 px-4 w-[15%]">Contact</th>
 									<th className="py-3 px-4 w-[27%]">Blood Group Inventory</th>
-									<th className="py-3 px-4 w-[14%] text-right">Actions</th>
+									{/* TODO: Uncomment `isAdmin &&` when official authentication is enabled */}
+									{isAdmin && (
+										<th className="py-3 px-4 w-[14%] text-right">Actions</th>
+									)}
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-slate-100 text-sm">
 								{gettingBloodBanks ?
 									<tr>
 										<td
-											colSpan="5"
+											colSpan={isAdmin ? 5 : 4}
 											className="py-8 text-center text-slate-400">
 											<div className="flex items-center justify-center w-full">
 												<SyncLoader
@@ -419,7 +447,7 @@ export default function BloodBanksTab() {
 								: filteredBanks.length === 0 ?
 									<tr>
 										<td
-											colSpan="5"
+											colSpan={isAdmin ? 5 : 4}
 											className="py-8 text-center text-slate-400">
 											No blood banks found matching your search.
 										</td>
@@ -489,23 +517,27 @@ export default function BloodBanksTab() {
 														)}
 													</div>
 												</td>
-												<td className="py-4 px-4 text-right space-x-2 whitespace-nowrap">
-													<button
-														type="button"
-														onClick={() => openEditModal(bank)}
-														className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition-colors">
-														<Pencil className="h-3.5 w-3.5" />
-														Edit
-													</button>
-													<button
-														type="button"
-														disabled={isDeleting}
-														onClick={() => handleDeleteBank(bank._id)}
-														className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition-colors">
-														<Trash2 className="h-3.5 w-3.5" />
-														Delete
-													</button>
-												</td>
+
+												{/* TODO: Uncomment `isAdmin &&` when official authentication is enabled */}
+												{isAdmin && (
+													<td className="py-4 px-4 text-right space-x-2 whitespace-nowrap">
+														<button
+															type="button"
+															onClick={() => openEditModal(bank)}
+															className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition-colors">
+															<Pencil className="h-3.5 w-3.5" />
+															Edit
+														</button>
+														<button
+															type="button"
+															disabled={isDeleting}
+															onClick={() => handleDeleteBank(bank._id)}
+															className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition-colors disabled:opacity-50">
+															<Trash2 className="h-3.5 w-3.5" />
+															Delete
+														</button>
+													</td>
+												)}
 											</tr>
 										);
 									})
@@ -523,7 +555,7 @@ export default function BloodBanksTab() {
 								<div className="flex items-center gap-2">
 									<Building2 className="h-5 w-5 text-rose-600" />
 									<h3 className="text-lg font-bold text-slate-900">
-										{editingBank ?
+										{isAdmin && editingBank ?
 											"Edit Blood Bank"
 										:	"Register New Blood Bank"}
 									</h3>
@@ -724,14 +756,14 @@ export default function BloodBanksTab() {
 									</button>
 									<button
 										type="submit"
-										disabled={isPending}
+										disabled={isSaving}
 										className="cursor-pointer px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white">
-										{isPending || isUpdating ?
+										{isSaving ?
 											<SyncLoader
 												color="white"
 												size={8}
 											/>
-										: editingBank ?
+										: isAdmin && editingBank ?
 											"Save Changes"
 										:	"Create Blood Bank"}
 									</button>

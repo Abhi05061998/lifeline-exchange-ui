@@ -9,6 +9,8 @@ import {
 	CalendarDays,
 	UserCheck,
 	BookmarkCheck,
+	UserCircle,
+	Lock,
 } from "lucide-react";
 import AppLogo from "../../components/ui/AppLogo";
 import Footer from "../../components/Footer";
@@ -19,10 +21,24 @@ import DonorDirectoryTab from "../../components/officialDashboardComponents/Dono
 import OfficialDirectoryTab from "../../components/officialDashboardComponents/OfficialDirectoryTab";
 import CampRegistrationsTab from "../../components/officialDashboardComponents/CampRegistrationsTab";
 import BloodReservationsTab from "../../components/officialDashboardComponents/BloodReservationsTab";
+import OfficialProfileTab from "../../components/officialDashboardComponents/OfficialProfileTab";
 
-export default function OfficialDashboard() {
+export default function OfficialDashboard({
+	currentOfficial,
+	onProfileUpdated,
+}) {
 	const [activeTab, setActiveTab] = useState("overview");
+
+	// TODO: Uncomment when official authentication is enabled
+	// const role = currentOfficial?.role || "volunteer";
+	// const isAdmin = role === "admin";
 	const isAdmin = true;
+
+	const handleTabSelect = (tabKey) => {
+		if (tabKey === "officials" && !isAdmin) return;
+		setActiveTab(tabKey);
+	};
+
 	return (
 		<>
 			<div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
@@ -34,7 +50,17 @@ export default function OfficialDashboard() {
 						{/* Nav Links */}
 						<nav className="space-y-1">
 							<button
-								onClick={() => setActiveTab("overview")}
+								onClick={() => handleTabSelect("profile")}
+								className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-colors cursor-pointer ${
+									activeTab === "profile" ?
+										"bg-rose-50 text-rose-700"
+									:	"text-slate-600 hover:bg-slate-50"
+								}`}>
+								<UserCircle className="h-4 w-4" />
+								My Profile
+							</button>
+							<button
+								onClick={() => handleTabSelect("overview")}
 								className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-colors cursor-pointer ${
 									activeTab === "overview" ?
 										"bg-rose-50 text-rose-700"
@@ -43,8 +69,9 @@ export default function OfficialDashboard() {
 								<LayoutDashboard className="h-4 w-4" />
 								Dashboard Overview
 							</button>
+
 							<button
-								onClick={() => setActiveTab("bloodBanks")}
+								onClick={() => handleTabSelect("bloodBanks")}
 								className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-colors cursor-pointer ${
 									activeTab === "bloodBanks" ?
 										"bg-rose-50 text-rose-700"
@@ -53,18 +80,20 @@ export default function OfficialDashboard() {
 								<Building2 className="h-4 w-4" />
 								Blood Banks
 							</button>
+
 							<button
-								onClick={() => setActiveTab("camps")}
+								onClick={() => handleTabSelect("camps")}
 								className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-colors cursor-pointer ${
 									activeTab === "camps" ?
 										"bg-rose-50 text-rose-700"
 									:	"text-slate-600 hover:bg-slate-50"
 								}`}>
 								<CalendarDays className="h-4 w-4" />
-								Camps & Events
+								Camps &amp; Events
 							</button>
+
 							<button
-								onClick={() => setActiveTab("camp-registrations")}
+								onClick={() => handleTabSelect("camp-registrations")}
 								className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-colors cursor-pointer ${
 									activeTab === "camp-registrations" ?
 										"bg-rose-50 text-rose-700"
@@ -73,8 +102,9 @@ export default function OfficialDashboard() {
 								<UserCheck className="h-4 w-4" />
 								Camp Registrations
 							</button>
+
 							<button
-								onClick={() => setActiveTab("blood-reservations")}
+								onClick={() => handleTabSelect("blood-reservations")}
 								className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-colors cursor-pointer ${
 									activeTab === "blood-reservations" ?
 										"bg-rose-50 text-rose-700"
@@ -83,8 +113,9 @@ export default function OfficialDashboard() {
 								<BookmarkCheck className="h-4 w-4" />
 								Blood Reservations
 							</button>
+
 							<button
-								onClick={() => setActiveTab("donors")}
+								onClick={() => handleTabSelect("donors")}
 								className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-colors cursor-pointer ${
 									activeTab === "donors" ?
 										"bg-rose-50 text-rose-700"
@@ -94,18 +125,36 @@ export default function OfficialDashboard() {
 								Donor Directory
 							</button>
 
-							{/* {isAdmin && ( */}
+							{/* Admin-Only Tab: Disabled & Greyed Out for Non-Admins */}
 							<button
-								onClick={() => setActiveTab("officials")}
-								className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-colors cursor-pointer ${
-									activeTab === "officials" ?
-										"bg-rose-50 text-rose-700"
-									:	"text-slate-600 hover:bg-slate-50"
+								type="button"
+								disabled={!isAdmin}
+								aria-disabled={!isAdmin}
+								title={
+									isAdmin ?
+										"Manage official accounts"
+									:	"Restricted to Admin accounts only"
+								}
+								onClick={() => handleTabSelect("officials")}
+								className={`w-full flex items-center justify-between gap-2 px-4 py-3 rounded-xl font-medium text-sm transition-colors ${
+									!isAdmin ?
+										"bg-slate-50 text-slate-400 opacity-60 cursor-not-allowed select-none"
+									: activeTab === "officials" ?
+										"bg-rose-50 text-rose-700 cursor-pointer"
+									:	"text-slate-600 hover:bg-slate-50 cursor-pointer"
 								}`}>
-								<ShieldCheck className="h-4 w-4" />
-								Official Directory
+								<span className="flex items-center gap-3">
+									<ShieldCheck className="h-4 w-4 shrink-0" />
+									Official Directory
+								</span>
+
+								{!isAdmin && (
+									<span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-500">
+										<Lock className="h-2.5 w-2.5" />
+										Admin
+									</span>
+								)}
 							</button>
-							{/* )} */}
 						</nav>
 					</div>
 
@@ -122,9 +171,16 @@ export default function OfficialDashboard() {
 
 				{/* Main Content Area */}
 				<main className="flex-1 p-6 md:p-10 space-y-8 overflow-y-auto">
+					{activeTab === "profile" && (
+						<OfficialProfileTab
+							currentOfficial={currentOfficial}
+							onProfileUpdated={onProfileUpdated}
+						/>
+					)}
 					{activeTab === "overview" && <DashboardOverview />}
-
-					{activeTab === "bloodBanks" && <BloodBanksTab />}
+					{activeTab === "bloodBanks" && (
+						<BloodBanksTab currentOfficial={currentOfficial} />
+					)}
 					{activeTab === "camps" && <CampsEventsTab />}
 					{activeTab === "donors" && <DonorDirectoryTab />}
 					{isAdmin && activeTab === "officials" && <OfficialDirectoryTab />}
