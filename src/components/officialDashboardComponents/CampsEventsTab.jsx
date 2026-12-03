@@ -243,7 +243,8 @@ export default function CampsEventsTab() {
 						Camp & Event Management
 					</h2>
 					<p className="text-sm text-slate-500">
-						Manage official institutions, inventory, and network participants.
+						Schedule blood donation drives, manage camp venues and dates, and
+						track event status across locations.{" "}
 					</p>
 				</div>
 			</header>

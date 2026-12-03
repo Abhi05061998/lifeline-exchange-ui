@@ -277,7 +277,8 @@ export default function BloodBanksTab({ currentOfficial }) {
 						Blood Bank Management
 					</h2>
 					<p className="text-sm text-slate-500">
-						Manage official institutions, inventory, and network participants.
+						Manage registered blood banks, hospital facilities, contact details,
+						and live blood group stock units.{" "}
 					</p>
 				</div>
 			</header>
