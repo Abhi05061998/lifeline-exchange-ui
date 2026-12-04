@@ -14,20 +14,11 @@ import {
 	Save,
 } from "lucide-react";
 import getDateTimeComponents from "../utils/getDateTimeComponents";
+import { fetchOfficialProfile } from "../../api/dashboardApi";
 import {
 	fetchOfficialById,
 	updateOfficialByIdRequest,
 } from "../../api/officialApi";
-
-// Temporary placeholder used while official authentication is not yet wired up
-const DEV_FALLBACK_OFFICIAL = {
-	_id: "",
-	fullName: "Dr. Subrata Ghosh",
-	email: "subrata.ghosh@lifeline.org",
-	phone: "9831990011",
-	role: "admin",
-	createdAt: new Date().toISOString(),
-};
 
 const formatDateSafe = (value) => {
 	if (!value) return "N/A";
@@ -42,7 +33,7 @@ const formatDateSafe = (value) => {
 };
 
 const renderRoleBadge = (role) => {
-	const normalizedRole = role || "admin";
+	const normalizedRole = role?.toLowerCase() || "volunteer";
 	switch (normalizedRole) {
 		case "doctor":
 			return (
@@ -72,9 +63,7 @@ export default function OfficialProfileTab({
 }) {
 	const queryClient = useQueryClient();
 
-	// TODO: Replace fallback once official authentication supplies `currentOfficial`
-	const baseOfficial = currentOfficial || DEV_FALLBACK_OFFICIAL;
-	const officialId = baseOfficial?._id;
+	const officialId = currentOfficial?._id || currentOfficial?.id;
 
 	const { data: fetchedResponse, isLoading } = useQuery({
 		queryKey: ["Official", officialId],
@@ -82,7 +71,7 @@ export default function OfficialProfileTab({
 		enabled: Boolean(officialId),
 	});
 
-	const profile = fetchedResponse?.official || baseOfficial;
+	const profile = fetchedResponse?.official || currentOfficial;
 
 	const [formData, setFormData] = useState({
 		fullName: "",
@@ -104,12 +93,19 @@ export default function OfficialProfileTab({
 				phone: profile.phone || "",
 			}));
 		}
-	}, [profile?._id, profile?.fullName, profile?.email, profile?.phone]);
+	}, [
+		profile?._id,
+		profile?.id,
+		profile?.fullName,
+		profile?.email,
+		profile?.phone,
+	]);
 
 	const { mutate: updateProfile, isPending: isUpdating } = useMutation({
 		mutationFn: updateOfficialByIdRequest,
 		onSuccess: (res) => {
 			queryClient.invalidateQueries({ queryKey: ["Officials"] });
+			queryClient.invalidateQueries({ queryKey: ["officialDashboard"] });
 			if (officialId) {
 				queryClient.invalidateQueries({ queryKey: ["Official", officialId] });
 			}
@@ -168,20 +164,6 @@ export default function OfficialProfileTab({
 				});
 				return;
 			}
-		}
-
-		// TODO: Remove this guard once official login provides a real MongoDB `_id`
-		if (!officialId) {
-			toast.info(
-				"Connect official authentication to persist profile changes to the database.",
-				{
-					position: "top-right",
-					autoClose: 3500,
-					theme: "light",
-					transition: Bounce,
-				},
-			);
-			return;
 		}
 
 		const payload = {
@@ -257,7 +239,7 @@ export default function OfficialProfileTab({
 							<div className="flex items-center gap-2.5">
 								<Shield className="h-4 w-4 text-slate-400 shrink-0" />
 								<span className="capitalize">
-									Role: {profile?.role || "admin"} (Assigned by Admin)
+									Role: {profile?.role || "N/A"} (Assigned by Admin)
 								</span>
 							</div>
 
@@ -345,7 +327,7 @@ export default function OfficialProfileTab({
 									<input
 										disabled
 										type="text"
-										value={profile?.role || "admin"}
+										value={profile?.role || ""}
 										className="w-full px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-500 capitalize cursor-not-allowed"
 									/>
 								</div>

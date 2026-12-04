@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ToastContainer, toast, Bounce } from "react-toastify";
 import {
 	LayoutDashboard,
 	Building2,
@@ -22,17 +24,75 @@ import OfficialDirectoryTab from "../../components/officialDashboardComponents/O
 import CampRegistrationsTab from "../../components/officialDashboardComponents/CampRegistrationsTab";
 import BloodReservationsTab from "../../components/officialDashboardComponents/BloodReservationsTab";
 import OfficialProfileTab from "../../components/officialDashboardComponents/OfficialProfileTab";
+import { officialLogout } from "../../api/officialApi";
+import { fetchOfficialProfile } from "../../api/dashboardApi";
 
-export default function OfficialDashboard({
-	currentOfficial,
-	onProfileUpdated,
-}) {
+export default function OfficialDashboard() {
 	const [activeTab, setActiveTab] = useState("overview");
+	const navigate = useNavigate();
+	const location = useLocation();
+	const queryClient = useQueryClient();
 
-	// TODO: Uncomment when official authentication is enabled
-	// const role = currentOfficial?.role || "volunteer";
-	// const isAdmin = role === "admin";
-	const isAdmin = true;
+	const stateOfficial =
+		location.state?.officialProfile ||
+		location.state?.official ||
+		location.state?.user ||
+		null;
+
+	useEffect(() => {
+		if (location.state?.justLoggedIn) {
+			toast.success("Logged in successfully");
+			navigate(location.pathname, {
+				replace: true,
+				state: stateOfficial ? { officialProfile: stateOfficial } : null,
+			});
+		}
+	}, [location.state, location.pathname, navigate, stateOfficial]);
+
+	const { data: sessionData } = useQuery({
+		queryKey: ["currentOfficial"],
+		queryFn: fetchOfficialProfile,
+		initialData: stateOfficial ? { official: stateOfficial } : undefined,
+		retry: false,
+	});
+
+	const currentOfficial =
+		sessionData?.official || sessionData?.user || stateOfficial || null;
+
+	const role = currentOfficial?.role || "";
+	const isAdmin = role.toLowerCase() === "admin";
+
+	const { mutate: handleLogout, isPending: isLoggingOut } = useMutation({
+		mutationFn: officialLogout,
+		onSuccess: () => {
+			queryClient.clear();
+			navigate("/official/login", {
+				state: { justLoggedOut: true },
+				replace: true,
+			});
+		},
+		onError: (err) => {
+			const message =
+				err?.response?.data?.message || "Failed to log out. Please try again.";
+			toast.error(message);
+		},
+	});
+
+	const handleProfileUpdated = (updatedOfficial) => {
+		if (!updatedOfficial) return;
+		queryClient.setQueryData(["currentOfficial"], (old) => ({
+			...old,
+			official: {
+				...(old?.official || {}),
+				...updatedOfficial,
+				_id:
+					updatedOfficial._id ||
+					updatedOfficial.id ||
+					old?.official?._id ||
+					old?.official?.id,
+			},
+		}));
+	};
 
 	const handleTabSelect = (tabKey) => {
 		if (tabKey === "officials" && !isAdmin) return;
@@ -41,6 +101,20 @@ export default function OfficialDashboard({
 
 	return (
 		<>
+			<ToastContainer
+				position="top-right"
+				autoClose={4000}
+				hideProgressBar={false}
+				newestOnTop={false}
+				closeOnClick
+				rtl={false}
+				pauseOnFocusLoss
+				draggable
+				pauseOnHover
+				theme="light"
+				transition={Bounce}
+			/>
+
 			<div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
 				{/* Sidebar Navigation */}
 				<aside className="w-full md:w-64 bg-white border-r border-slate-200 flex flex-col justify-between p-4">
@@ -158,14 +232,16 @@ export default function OfficialDashboard({
 						</nav>
 					</div>
 
-					{/* Logout / Exit */}
+					{/* Logout */}
 					<div className="pt-6 border-t border-slate-100">
-						<Link
-							to="/"
-							className="flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm text-slate-600 hover:bg-rose-50 hover:text-rose-600 transition-colors">
-							<LogOut className="h-4 w-4" />
-							Exit to Public Site
-						</Link>
+						<button
+							type="button"
+							onClick={() => handleLogout()}
+							disabled={isLoggingOut}
+							className="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+							<LogOut className="h-4 w-4 shrink-0" />
+							{isLoggingOut ? "Logging out..." : "Log Out"}
+						</button>
 					</div>
 				</aside>
 
@@ -174,14 +250,16 @@ export default function OfficialDashboard({
 					{activeTab === "profile" && (
 						<OfficialProfileTab
 							currentOfficial={currentOfficial}
-							onProfileUpdated={onProfileUpdated}
+							onProfileUpdated={handleProfileUpdated}
 						/>
 					)}
 					{activeTab === "overview" && <DashboardOverview />}
 					{activeTab === "bloodBanks" && (
 						<BloodBanksTab currentOfficial={currentOfficial} />
 					)}
-					{activeTab === "camps" && <CampsEventsTab />}
+					{activeTab === "camps" && (
+						<CampsEventsTab currentOfficial={currentOfficial} />
+					)}
 					{activeTab === "donors" && <DonorDirectoryTab />}
 					{isAdmin && activeTab === "officials" && <OfficialDirectoryTab />}
 					{activeTab === "camp-registrations" && <CampRegistrationsTab />}

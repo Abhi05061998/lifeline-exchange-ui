@@ -6,9 +6,11 @@ import EmergencyBooking from "./pages/EmergencyBooking";
 import Receipt from "./pages/Receipt";
 import TrackStatus from "./pages/TrackStatus";
 import DonorLogin from "./pages/donor/DonorLogin";
+import OfficialLogin from "./pages/official/OfficialLogin";
 import DonorRegister from "./pages/donor/DonorRegister";
 import DonorDashboard from "./pages/donor/DonorDashboard";
 import DonorProtectedRoute from "./components/DonorProtectedRoute";
+import OfficialProtectedRoute from "./components/OfficialProtectedRoute";
 import OfficialDashboard from "./pages/official/OfficialDashboard";
 function App() {
 	return (
@@ -56,7 +58,15 @@ function App() {
 				/>
 				<Route
 					path="/official/dashboard"
-					element={<OfficialDashboard />}
+					element={
+						<OfficialProtectedRoute>
+							<OfficialDashboard />
+						</OfficialProtectedRoute>
+					}
+				/>
+				<Route
+					path="/official/login"
+					element={<OfficialLogin />}
 				/>
 			</Routes>
 		</Router>

@@ -10,14 +10,23 @@ const api = axios.create({
 	},
 });
 api.interceptors.response.use(
-	(response) => response, // Pass successful responses straight through
+	(response) => response,
 	(error) => {
-		// If the backend says unauthorized (cookie expired/invalid)
 		if (error.response && error.response.status === 401) {
-			// Force a clean redirect to the login page
-			// Using window.location ensures all React state is wiped clean
-			window.location.href = "/donor/login"; // Also have to add for official login page
+			const requestUrl = error.config?.url || "";
+			const currentPath = window.location.pathname || "";
+
+			const isOfficialContext =
+				requestUrl.includes("/official") || currentPath.startsWith("/official");
+
+			const loginPath = isOfficialContext ? "/official/login" : "/donor/login";
+
+			// Avoid infinite redirect loops if already on a login page
+			if (currentPath !== "/official/login" && currentPath !== "/donor/login") {
+				window.location.href = loginPath;
+			}
 		}
+
 		return Promise.reject(error);
 	},
 );

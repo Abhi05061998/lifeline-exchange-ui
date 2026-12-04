@@ -9,7 +9,27 @@ export const fetchOfficialById = async (id) => {
 	const { data } = await api.get(`/officials/${id}`);
 	return data;
 };
-
+export const officialLogin = async (identifier, password) => {
+	try {
+		const response = await api.post("/officials/login", {
+			identifier,
+			password,
+		});
+		return response.data;
+	} catch (error) {
+		console.error("Error logging in donor:", error);
+		throw error;
+	}
+};
+export const officialLogout = async () => {
+	try {
+		const response = await api.post("/officials/logout");
+		return response.data;
+	} catch (error) {
+		console.error("Error logging in donor:", error);
+		throw error;
+	}
+};
 export const registerOfficialRequest = async (payload) => {
 	const { data } = await api.post("/officials/register", payload);
 	return data;

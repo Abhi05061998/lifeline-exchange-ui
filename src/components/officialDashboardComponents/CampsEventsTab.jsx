@@ -21,8 +21,10 @@ import {
 } from "../../api/campsApi";
 import formatDateForInput from "../utils/formatDateForInput";
 
-export default function CampsEventsTab() {
+export default function CampsEventsTab({ currentOfficial }) {
 	const queryClient = useQueryClient();
+	const isAdmin = currentOfficial?.role?.toLowerCase() === "admin";
+
 	const { data: Camps, isLoading } = useQuery({
 		queryKey: ["Camps"],
 		queryFn: fetchCamps,
@@ -203,6 +205,8 @@ export default function CampsEventsTab() {
 	};
 
 	const handleDeleteCamp = async (id) => {
+		if (!isAdmin) return;
+
 		try {
 			const confirm = window.confirm("Are you sure to delete this camp?");
 			if (confirm) {
@@ -321,15 +325,17 @@ export default function CampsEventsTab() {
 													<Pencil className="h-3.5 w-3.5" />
 													Edit
 												</button>
-												<button
-													type="button"
-													disabled={isDeleting}
-													onClick={() => handleDeleteCamp(camp._id)}
-													aria-label={`Delete ${camp.campName}`}
-													className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition-colors">
-													<Trash2 className="h-3.5 w-3.5" />
-													Delete
-												</button>
+												{isAdmin && (
+													<button
+														type="button"
+														disabled={isDeleting}
+														onClick={() => handleDeleteCamp(camp._id)}
+														aria-label={`Delete ${camp.campName}`}
+														className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition-colors">
+														<Trash2 className="h-3.5 w-3.5" />
+														Delete
+													</button>
+												)}
 											</div>
 										</div>
 
@@ -476,14 +482,16 @@ export default function CampsEventsTab() {
 														<Pencil className="h-3.5 w-3.5" />
 														Edit
 													</button>
-													<button
-														type="button"
-														disabled={isDeleting}
-														onClick={() => handleDeleteCamp(camp._id)}
-														className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition-colors">
-														<Trash2 className="h-3.5 w-3.5" />
-														Delete
-													</button>
+													{isAdmin && (
+														<button
+															type="button"
+															disabled={isDeleting}
+															onClick={() => handleDeleteCamp(camp._id)}
+															className="cursor-pointer inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg transition-colors">
+															<Trash2 className="h-3.5 w-3.5" />
+															Delete
+														</button>
+													)}
 												</td>
 											</tr>
 										);
