@@ -12,64 +12,69 @@ import DonorDashboard from "./pages/donor/DonorDashboard";
 import DonorProtectedRoute from "./components/DonorProtectedRoute";
 import OfficialProtectedRoute from "./components/OfficialProtectedRoute";
 import OfficialDashboard from "./pages/official/OfficialDashboard";
+import LifeLineAIWidget from "./components/LifeLineAIWidget";
+import { AiAssistantProvider } from "./context/AiAssistantContext";
 function App() {
 	return (
-		<Router>
-			<Routes>
-				<Route
-					path="/"
-					element={<Home />}
-				/>
-				<Route
-					path="/about"
-					element={<About />}
-				/>
-				<Route
-					path="/emergency-booking"
-					element={<EmergencyBooking />}
-				/>
-				<Route
-					path="*"
-					element={<NotFound />}
-				/>
-				<Route
-					path="/receipt"
-					element={<Receipt />}
-				/>
-				<Route
-					path="/track-status"
-					element={<TrackStatus />}
-				/>
-				<Route
-					path="/donor/login"
-					element={<DonorLogin />}
-				/>
-				<Route
-					path="/donor/register"
-					element={<DonorRegister />}
-				/>
-				<Route
-					path="/donor/dashboard"
-					element={
-						<DonorProtectedRoute>
-							<DonorDashboard />
-						</DonorProtectedRoute>
-					}
-				/>
-				<Route
-					path="/official/dashboard"
-					element={
-						<OfficialProtectedRoute>
-							<OfficialDashboard />
-						</OfficialProtectedRoute>
-					}
-				/>
-				<Route
-					path="/official/login"
-					element={<OfficialLogin />}
-				/>
-			</Routes>
-		</Router>
+		<AiAssistantProvider>
+			<Router>
+				<Routes>
+					<Route
+						path="/"
+						element={<Home />}
+					/>
+					<Route
+						path="/about"
+						element={<About />}
+					/>
+					<Route
+						path="/emergency-booking"
+						element={<EmergencyBooking />}
+					/>
+					<Route
+						path="*"
+						element={<NotFound />}
+					/>
+					<Route
+						path="/receipt"
+						element={<Receipt />}
+					/>
+					<Route
+						path="/track-status"
+						element={<TrackStatus />}
+					/>
+					<Route
+						path="/donor/login"
+						element={<DonorLogin />}
+					/>
+					<Route
+						path="/donor/register"
+						element={<DonorRegister />}
+					/>
+					<Route
+						path="/donor/dashboard"
+						element={
+							<DonorProtectedRoute>
+								<DonorDashboard />
+							</DonorProtectedRoute>
+						}
+					/>
+					<Route
+						path="/official/dashboard"
+						element={
+							<OfficialProtectedRoute>
+								<OfficialDashboard />
+							</OfficialProtectedRoute>
+						}
+					/>
+					<Route
+						path="/official/login"
+						element={<OfficialLogin />}
+					/>
+				</Routes>
+			</Router>
+			<LifeLineAIWidget />
+		</AiAssistantProvider>
 	);
 }
 

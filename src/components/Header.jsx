@@ -35,7 +35,7 @@ const Header = () => {
 					<div className="hidden xl:flex items-center gap-3">
 						<Link
 							to="/official/dashboard"
-							className="text-sm font-medium text-slate-700  hover:border rounded-xl hover:border-red-600  hover:text-red-600 px-3 py-2 transition-colors">
+							className="text-sm font-medium text-slate-700 hover:border rounded-xl hover:border-red-600 hover:text-red-600 px-3 py-2 transition-colors">
 							Official Portal
 						</Link>
 						<Link
@@ -53,20 +53,11 @@ const Header = () => {
 							className="px-5 py-2.5 text-sm font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all shadow-sm shadow-blue-200">
 							Track Status
 						</Link>
-						<Link
-							to="/ai-assistant"
-							className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-teal-600 text-white rounded-xl hover:bg-teal-700 transition-all shadow-sm shadow-teal-200">
-							<img
-								src="/assets/images/AI-Icon.png"
-								alt="AI Assistant"
-								className="w-5 h-5 object-contain"
-							/>
-							LifeLine AI
-						</Link>
 					</div>
 
 					{/* Mobile Menu Toggle Button */}
 					<button
+						type="button"
 						onClick={() => setIsOpen(true)}
 						className="xl:hidden p-2 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none"
 						aria-label="Open Sidebar">
@@ -86,7 +77,7 @@ const Header = () => {
 				</div>
 			</header>
 
-			{/* Mobile Sidebar & Backdrop Overlay (Moved outside header to cover full screen properly) */}
+			{/* Mobile Sidebar & Backdrop Overlay */}
 			<div
 				className={`xl:hidden fixed inset-0 z-50 transition-opacity duration-300 ${isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}>
 				{/* Backdrop Overlay */}
@@ -102,6 +93,7 @@ const Header = () => {
 						<div className="flex items-center justify-between border-b border-slate-100 pb-4">
 							<span className="font-bold text-slate-900 text-lg">Menu</span>
 							<button
+								type="button"
 								onClick={() => setIsOpen(false)}
 								className="p-2 text-slate-400 hover:text-slate-700 rounded-lg transition-colors">
 								<svg
@@ -120,13 +112,13 @@ const Header = () => {
 						</div>
 						<nav className="flex flex-col space-y-5">
 							<a
-								href="#how-it-works"
+								href="/#how-it-works"
 								onClick={() => setIsOpen(false)}
 								className="text-base font-medium text-slate-700 hover:text-red-600 transition-colors">
 								How It Works
 							</a>
 							<a
-								href="#campaigns"
+								href="/#campaigns"
 								onClick={() => setIsOpen(false)}
 								className="text-base font-medium text-slate-700 hover:text-red-600 transition-colors">
 								Blood Drives
@@ -143,33 +135,27 @@ const Header = () => {
 					<div className="border-t border-slate-100 pt-6 flex flex-col space-y-3">
 						<Link
 							to="/official/dashboard"
+							onClick={() => setIsOpen(false)}
 							className="text-sm font-medium text-slate-700 rounded-xl hover:text-red-600 hover:border hover:border-red-600 px-3 py-2 transition-colors">
 							Official Portal
 						</Link>
 						<Link
 							to="/donor/dashboard"
+							onClick={() => setIsOpen(false)}
 							className="px-5 py-2.5 text-sm font-semibold bg-green-600 text-white rounded-xl hover:bg-green-700 transition-all shadow-sm shadow-green-200">
 							Donor Portal
 						</Link>
 						<Link
 							to="/emergency-booking"
+							onClick={() => setIsOpen(false)}
 							className="px-5 py-2.5 text-sm font-semibold bg-red-600 text-white rounded-xl hover:bg-red-700 transition-all shadow-sm shadow-red-200">
 							Book for Blood
 						</Link>
 						<Link
 							to="/track-status"
+							onClick={() => setIsOpen(false)}
 							className="px-5 py-2.5 text-sm font-semibold bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all shadow-sm shadow-blue-200">
 							Track Status
-						</Link>
-						<Link
-							to="/ai-assistant"
-							className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-teal-600 text-white rounded-xl hover:bg-teal-700 transition-all shadow-sm shadow-teal-200">
-							<img
-								src="/assets/images/AI-Icon.png"
-								alt="AI Assistant"
-								className="w-5 h-5 object-contain"
-							/>
-							LifeLine AI
 						</Link>
 					</div>
 				</div>
