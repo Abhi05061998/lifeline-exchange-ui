@@ -1,6 +1,8 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
+import CampaignsSection from "./pages/CampaignsSection";
 import About from "./pages/About";
+import HowItWorksSection from "./components/HowItWorksSection";
 import NotFound from "./pages/NotFound";
 import EmergencyBooking from "./pages/EmergencyBooking";
 import Receipt from "./pages/Receipt";
@@ -22,6 +24,14 @@ function App() {
 					<Route
 						path="/"
 						element={<Home />}
+					/>
+					<Route
+						path="/campaigns"
+						element={<CampaignsSection />}
+					/>
+					<Route
+						path="/how-it-works"
+						element={<HowItWorksSection />}
 					/>
 					<Route
 						path="/about"

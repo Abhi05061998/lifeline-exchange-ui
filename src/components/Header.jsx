@@ -14,16 +14,16 @@ const Header = () => {
 
 					{/* Desktop Navigation */}
 					<nav className="hidden md:flex items-center gap-8">
-						<a
-							href="/#how-it-works"
+						<Link
+							to="/how-it-works"
 							className="text-sm font-medium text-slate-600 hover:text-red-600 transition-colors">
 							How It Works
-						</a>
-						<a
-							href="/#campaigns"
+						</Link>
+						<Link
+							to="/campaigns"
 							className="text-sm font-medium text-slate-600 hover:text-red-600 transition-colors">
 							Blood Drives
-						</a>
+						</Link>
 						<Link
 							to="/about"
 							className="text-sm font-medium text-slate-600 hover:text-red-600 transition-colors">
@@ -111,18 +111,18 @@ const Header = () => {
 							</button>
 						</div>
 						<nav className="flex flex-col space-y-5">
-							<a
-								href="/#how-it-works"
+							<Link
+								to="/how-it-works"
 								onClick={() => setIsOpen(false)}
 								className="text-base font-medium text-slate-700 hover:text-red-600 transition-colors">
 								How It Works
-							</a>
-							<a
-								href="/#campaigns"
+							</Link>
+							<Link
+								to="/campaigns"
 								onClick={() => setIsOpen(false)}
 								className="text-base font-medium text-slate-700 hover:text-red-600 transition-colors">
 								Blood Drives
-							</a>
+							</Link>
 							<Link
 								to="/about"
 								onClick={() => setIsOpen(false)}
