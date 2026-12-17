@@ -1,7 +1,14 @@
-import { useState, useRef, useEffect } from "react";
-import { X, Send, Sparkles } from "lucide-react";
-import api from "../lib/axios";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { X, Send, Sparkles, Loader2 } from "lucide-react";
+import { aiChatFunction } from "../api/aiApi";
 import { useAiAssistant } from "../context/AiAssistantContext";
+
+const INITIAL_MESSAGE = {
+	id: "welcome-msg",
+	role: "model",
+	text: "Hi! I'm LifeLine AI. Ask me about live blood stock, upcoming camps, or donor eligibility.",
+};
 
 const QUICK_PROMPTS = [
 	"Which blood banks in Kolkata have O-?",
@@ -9,63 +16,83 @@ const QUICK_PROMPTS = [
 	"Am I eligible to donate blood?",
 ];
 
-export default function LifeLineAIWidget() {
+const MAX_HISTORY_ITEMS = 8;
+
+const createChatMessage = (role, text) => ({
+	id:
+		typeof crypto !== "undefined" && crypto.randomUUID ?
+			crypto.randomUUID()
+		:	`${role}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+	role,
+	text,
+});
+
+const LifeLineAIWidget = () => {
 	const { isAiOpen, toggleAi, closeAi } = useAiAssistant();
 	const [input, setInput] = useState("");
-	const [isLoading, setIsLoading] = useState(false);
-	const [messages, setMessages] = useState([
-		{
-			role: "model",
-			text: "Hi! I'm LifeLine AI. Ask me about live blood stock, upcoming camps, or donor eligibility.",
-		},
-	]);
+	const [messages, setMessages] = useState([INITIAL_MESSAGE]);
 
 	const messagesEndRef = useRef(null);
+	const inputRef = useRef(null);
 
 	useEffect(() => {
-		messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+		if (isAiOpen) {
+			messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+		}
 	}, [messages, isAiOpen]);
 
-	const sendMessage = async (textToSend) => {
-		const trimmed = textToSend.trim();
-		if (!trimmed || isLoading) return;
+	const { mutateAsync: chatWithAI, isPending } = useMutation({
+		mutationFn: ({ message, history }) => aiChatFunction(message, history),
+	});
 
-		const updatedMessages = [...messages, { role: "user", text: trimmed }];
-		setMessages(updatedMessages);
-		setInput("");
-		setIsLoading(true);
+	const appendModelMessage = useCallback((text) => {
+		setMessages((prev) => [...prev, createChatMessage("model", text)]);
+	}, []);
 
-		try {
-			const { data } = await api.post("/ai/chat", {
-				message: trimmed,
-				history: updatedMessages.slice(-8),
-			});
+	const sendMessage = useCallback(
+		async (textToSend) => {
+			const trimmed = textToSend.trim();
+			if (!trimmed || isPending) return;
 
-			setMessages((prev) => [
-				...prev,
-				{
-					role: "model",
-					text: data?.reply || "Sorry, I couldn't process that right now.",
-				},
-			]);
-		} catch (err) {
-			setMessages((prev) => [
-				...prev,
-				{
-					role: "model",
-					text:
-						err?.response?.data?.message ||
+			const historyPayload = messages
+				.slice(-MAX_HISTORY_ITEMS)
+				.map(({ role, text }) => ({ role, text }));
+
+			setMessages((prev) => [...prev, createChatMessage("user", trimmed)]);
+			if (textToSend === input) {
+				setInput("");
+			}
+
+			try {
+				const data = await chatWithAI({
+					message: trimmed,
+					history: historyPayload,
+				});
+
+				appendModelMessage(
+					data?.reply || "Sorry, I couldn't process that right now.",
+				);
+			} catch (err) {
+				console.error("LifeLine AI mutation error:", err);
+				appendModelMessage(
+					err?.response?.data?.message ||
 						"Connection error. Please try again in a moment.",
-				},
-			]);
-		} finally {
-			setIsLoading(false);
-		}
-	};
+				);
+			} finally {
+				requestAnimationFrame(() => inputRef.current?.focus());
+			}
+		},
+		[appendModelMessage, chatWithAI, input, isPending, messages],
+	);
 
 	const handleSubmit = (e) => {
 		e.preventDefault();
 		sendMessage(input);
+	};
+
+	const handleQuickPrompt = (prompt) => {
+		setInput("");
+		sendMessage(prompt);
 	};
 
 	return (
@@ -99,10 +126,12 @@ export default function LifeLineAIWidget() {
 						</button>
 					</div>
 
-					<div className="p-4 h-72 overflow-y-auto space-y-3 bg-slate-50 text-sm">
-						{messages.map((msg, idx) => (
+					<div
+						aria-live="polite"
+						className="p-4 h-72 overflow-y-auto space-y-3 bg-slate-50 text-sm">
+						{messages.map((msg) => (
 							<div
-								key={idx}
+								key={msg.id}
 								className={`flex ${
 									msg.role === "user" ? "justify-end" : "justify-start"
 								}`}>
@@ -117,10 +146,11 @@ export default function LifeLineAIWidget() {
 							</div>
 						))}
 
-						{isLoading && (
+						{isPending && (
 							<div className="flex justify-start">
-								<div className="bg-white text-slate-500 border border-slate-200 px-3.5 py-2 rounded-2xl rounded-bl-sm text-xs">
-									LifeLine AI is thinking...
+								<div className="bg-white text-slate-500 border border-slate-200 px-3.5 py-2 rounded-2xl rounded-bl-sm text-xs flex items-center gap-2">
+									<Loader2 className="h-3.5 w-3.5 animate-spin text-teal-600" />
+									<span>LifeLine AI is thinking...</span>
 								</div>
 							</div>
 						)}
@@ -133,8 +163,9 @@ export default function LifeLineAIWidget() {
 								<button
 									key={prompt}
 									type="button"
-									onClick={() => sendMessage(prompt)}
-									className="text-[11px] px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 hover:bg-teal-100 transition-colors cursor-pointer">
+									onClick={() => handleQuickPrompt(prompt)}
+									disabled={isPending}
+									className="text-[11px] px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 hover:bg-teal-100 disabled:opacity-50 transition-colors cursor-pointer">
 									{prompt}
 								</button>
 							))}
@@ -145,16 +176,17 @@ export default function LifeLineAIWidget() {
 						onSubmit={handleSubmit}
 						className="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2">
 						<input
+							ref={inputRef}
 							type="text"
 							value={input}
 							onChange={(e) => setInput(e.target.value)}
 							placeholder="Ask LifeLine AI..."
-							disabled={isLoading}
+							disabled={isPending}
 							className="flex-1 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:opacity-50"
 						/>
 						<button
 							type="submit"
-							disabled={isLoading || !input.trim()}
+							disabled={isPending || !input.trim()}
 							aria-label="Send message"
 							className="p-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-50 transition-colors cursor-pointer">
 							<Send className="h-4 w-4" />
@@ -179,10 +211,12 @@ export default function LifeLineAIWidget() {
 						LifeLine AI
 					</span>
 					<span className="block text-[10px] font-medium text-teal-600">
-						Ask Doctor AI
+						Blood &amp; Donor AI
 					</span>
 				</div>
 			</button>
 		</div>
 	);
-}
+};
+
+export default LifeLineAIWidget;
